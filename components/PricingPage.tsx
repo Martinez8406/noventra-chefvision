@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowLeft, Check, Loader2, Package } from 'lucide-react';
 import { BRAND_LOGO_SRC } from '../constants';
+import { blackFridayPricingView } from '../lib/blackFriday.js';
 import {
   PREMIUM_YEAR_DISCOUNT_PERCENT,
   PREMIUM_YEAR_LIST_PLN,
@@ -86,6 +87,7 @@ export const PricingPage: React.FC<Props> = ({
   const menuActive = isServiceActive(menuServiceStatus);
   const flyerActive = isServiceActive(flyerServiceStatus);
   const yearly = interval === 'year';
+  const blackFriday = blackFridayPricingView();
 
   const handleBuy = async (plan: PricingPlanType) => {
     if (plan === 'tokens' && !canBuyTokens) return;
@@ -154,6 +156,13 @@ export const PricingPage: React.FC<Props> = ({
           </div>
         </div>
 
+        {blackFriday.active && (
+          <div className="mb-8 mx-auto max-w-4xl rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-950">
+            <p className="font-black">{blackFriday.premiumLine}</p>
+            <p className="mt-1 font-black">{blackFriday.menuLine}</p>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto items-stretch">
           <div className="flex flex-col rounded-[28px] border border-slate-200 bg-white p-6 sm:p-8 shadow-sm">
             <p className="text-4xl font-black text-slate-900 tracking-tight">
@@ -213,13 +222,20 @@ export const PricingPage: React.FC<Props> = ({
               Najpopularniejszy
             </div>
             <p className="mt-5 text-4xl font-black text-slate-900 tracking-tight">
-              {yearly ? PRICES_PLN.premiumYear : PRICES_PLN.premiumMonth} zł
+              {yearly ? PRICES_PLN.premiumYear : blackFriday.premiumMonthlyPln} zł
               <span className="text-lg font-bold text-slate-500"> {yearly ? '/ rok' : '/ miesiąc'}</span>
             </p>
             {yearly ? (
               <p className="mt-2 text-sm font-semibold text-emerald-700">
                 {PREMIUM_YEAR_DISCOUNT_PERCENT}% taniej niż płatność miesięczna
               </p>
+            ) : blackFriday.active ? (
+              <>
+                <p className="mt-2 text-sm font-semibold text-emerald-700">{blackFriday.premiumLine}</p>
+                <p className="mt-1 text-sm text-slate-500">
+                  Rocznie {PRICES_PLN.premiumYear} zł — {PREMIUM_YEAR_DISCOUNT_PERCENT}% taniej
+                </p>
+              </>
             ) : (
               <p className="mt-2 text-sm text-slate-500">
                 Rocznie {PRICES_PLN.premiumYear} zł — {PREMIUM_YEAR_DISCOUNT_PERCENT}% taniej
@@ -271,8 +287,10 @@ export const PricingPage: React.FC<Props> = ({
         <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
           <ServiceCard
             title="Wdrożenie menu"
-            price={PRICES_PLN.menuService}
-            note="Gratis przy zakupie rocznego planu Premium."
+            price={blackFriday.menuPln}
+            note={blackFriday.active ? blackFriday.menuLine : 'Gratis przy zakupie rocznego planu Premium.'}
+            detail={blackFriday.active ? 'Gratis przy zakupie rocznego planu Premium.' : undefined}
+            noteClassName={blackFriday.active ? 'font-semibold text-emerald-700' : undefined}
             features={MENU_SERVICE_FEATURES}
             active={menuActive}
             done={menuServiceStatus === 'done'}
@@ -350,7 +368,10 @@ export const PricingPage: React.FC<Props> = ({
 
         <p className="mt-10 text-center text-[11px] text-slate-400 leading-relaxed max-w-2xl mx-auto">
           Tokeny subskrypcyjne resetują się 1. dnia każdego miesiąca i nie przechodzą na kolejny okres.
-          Tokeny z paczki są bezterminowe. Wdrożenie menu ({PRICES_PLN.menuService} zł) oraz ulotka QR ({PRICES_PLN.flyerService} zł) to płatności jednorazowe — nie zmieniają planu subskrypcji.
+          Tokeny z paczki są bezterminowe.{' '}
+          {blackFriday.active
+            ? `${blackFriday.menuLine}. Ulotka QR (${PRICES_PLN.flyerService} zł) zostaje płatnością jednorazową — nie zmienia planu subskrypcji.`
+            : `Wdrożenie menu (${PRICES_PLN.menuService} zł) oraz ulotka QR (${PRICES_PLN.flyerService} zł) to płatności jednorazowe — nie zmieniają planu subskrypcji.`}
           Wdrożenie menu jest gratis przy rocznym Premium. Ulotka QR jest gratis przy rocznym Start lub Premium.
           Plan roczny to jedna płatność za 12 miesięcy.
           Paczki +50 tokenów można dokupić w dowolnym momencie.
@@ -365,6 +386,8 @@ function ServiceCard({
   title,
   price,
   note,
+  detail,
+  noteClassName,
   features,
   active,
   done,
@@ -376,6 +399,8 @@ function ServiceCard({
   title: string;
   price: number;
   note: string;
+  detail?: string;
+  noteClassName?: string;
   features: readonly string[];
   active: boolean;
   done: boolean;
@@ -391,7 +416,8 @@ function ServiceCard({
         {price} zł
         <span className="text-base font-bold text-slate-500"> jednorazowo</span>
       </p>
-      <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">{note}</p>
+      <p className={`mt-1.5 text-sm leading-relaxed ${noteClassName || 'text-slate-600'}`}>{note}</p>
+      {detail ? <p className="mt-1 text-sm text-slate-600 leading-relaxed">{detail}</p> : null}
       <h2 className="mt-3 text-xl font-black text-slate-900">{title}</h2>
       <ul className="mt-5 space-y-2.5 flex-1">
         {features.map((f) => (
