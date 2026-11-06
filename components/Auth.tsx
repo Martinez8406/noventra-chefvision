@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { supabase } from '../services/supabaseService';
 import { BRAND_LOGO_SRC } from '../constants';
+import { currentAuthRedirectUrl } from '../lib/authRedirect.js';
 import { Loader2, Mail, ShieldCheck, CheckCircle } from 'lucide-react';
 
 interface Props {
@@ -42,7 +43,7 @@ export const Auth: React.FC<Props> = ({ onDemoLogin }) => {
       const { error } = await supabase!.auth.signInWithOtp({
         email,
         options: {
-          emailRedirectTo: typeof window !== 'undefined' ? window.location.origin : undefined,
+          emailRedirectTo: currentAuthRedirectUrl(),
           shouldCreateUser: isSignUp,
         },
       });
@@ -63,7 +64,7 @@ export const Auth: React.FC<Props> = ({ onDemoLogin }) => {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: typeof window !== 'undefined' ? window.location.origin : undefined,
+          redirectTo: currentAuthRedirectUrl(),
         },
       });
       if (error) throw error;
