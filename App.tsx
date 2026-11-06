@@ -15,6 +15,7 @@ import { PromotionsManager } from './components/PromotionsManager';
 import { AdminMenuOrdersPanel } from './components/AdminMenuOrdersPanel';
 import { AdminFlyerOrdersPanel } from './components/AdminFlyerOrdersPanel';
 import { AdminPremiumClientsPanel } from './components/AdminPremiumClientsPanel';
+import { DemoVenuesPanel, type DemoVenueSummary } from './components/DemoVenuesPanel';
 import { WaiterCallSettings } from './components/WaiterCallSettings';
 import { DishDetailPanel } from './components/DishDetailPanel';
 import { Auth } from './components/Auth';
@@ -36,6 +37,7 @@ import { requestMenuTranslations } from './services/aiService';
 import { shouldRequestMenuTranslation } from './utils/menuTranslations';
 import { notifyNewUserRegistration } from './utils/notifyNewUserRegistration';
 import { parsePublicMenuRoute } from './utils/publicMenuRoute';
+import { POST_AUTH_CENNIK, POST_AUTH_TARGET_KEY } from './utils/postAuthRedirect';
 import { parseVerifyRoute } from './utils/verifyRoute';
 import { parsePromoConfirmRoute } from './utils/promoConfirmRoute';
 import { parsePromoUnsubscribeRoute } from './utils/promoUnsubscribeRoute';
@@ -64,7 +66,8 @@ import {
   ChevronRight,
   Building2,
   ClipboardList,
-  Info
+  Info,
+  Store
 } from 'lucide-react';
 
 type AppTab =
@@ -78,6 +81,7 @@ type AppTab =
   | 'stats'
   | 'promotions'
   | 'orders'
+  | 'demos'
   | 'settings-qr'
   | 'settings-branding'
   | 'settings-google'
@@ -238,6 +242,42 @@ const App: React.FC = () => {
     loadedPublicMenuUserRef.current = menuUserId;
     void syncData();
   }, [session, hash, pathname]);
+
+  useEffect(() => {
+    if (!session?.user?.id || session.user.id === 'demo') return;
+    const route = parsePublicMenuRoute(window.location.pathname, window.location.hash);
+    if (route.userId) return;
+
+    const params = new URLSearchParams(window.location.search);
+    let fromStore = false;
+    try {
+      fromStore = localStorage.getItem(POST_AUTH_TARGET_KEY) === POST_AUTH_CENNIK;
+    } catch {
+      fromStore = false;
+    }
+    const fromQuery = params.get('next') === POST_AUTH_CENNIK;
+    if (!fromStore && !fromQuery) return;
+
+    try {
+      localStorage.removeItem(POST_AUTH_TARGET_KEY);
+    } catch {
+      /* ignore */
+    }
+    if (fromQuery) {
+      params.delete('next');
+      const search = params.toString();
+      window.history.replaceState(
+        {},
+        '',
+        `${window.location.pathname}${search ? `?${search}` : ''}${window.location.hash}`,
+      );
+      setSearch(search ? `?${search}` : '');
+    }
+    if (!window.location.hash.includes('#/cennik')) {
+      window.location.hash = '#/cennik';
+      setHash('#/cennik');
+    }
+  }, [session]);
 
   const syncData = async () => {
     // Nie ustawiamy isSyncing=true przy ponownych odświeżeniach (np. po token refresh),
@@ -477,6 +517,16 @@ const App: React.FC = () => {
       clientEmail: order.clientEmail,
       menuOrderId: order.id,
       menuOrderStatus: order.status,
+    });
+  };
+
+  const openDemoVenue = async (venue: DemoVenueSummary) => {
+    await openClientAccount({
+      clientUserId: venue.id,
+      clientName: venue.name,
+      clientEmail: venue.email,
+      menuOrderId: null,
+      menuOrderStatus: null,
     });
   };
 
@@ -913,6 +963,23 @@ const App: React.FC = () => {
             {isPlatformStaff && (
               <button
                 type="button"
+                onClick={() => handleNavClick('demos')}
+                className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-black transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/25 ${
+                  activeTab === 'demos' ? 'text-white bg-white/5' : 'text-zinc-500 hover:text-white'
+                }`}
+              >
+                <div className="flex items-center gap-4 text-left min-w-0">
+                  <span className="w-5 shrink-0 flex justify-center">
+                    <Store size={20} />
+                  </span>
+                  <span className="leading-tight">{tNav('demos', { defaultValue: 'Menu demo' })}</span>
+                </div>
+              </button>
+            )}
+
+            {isPlatformStaff && (
+              <button
+                type="button"
                 onClick={() => handleNavClick('orders')}
                 className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-black transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/25 ${
                   activeTab === 'orders' ? 'text-white bg-white/5' : 'text-zinc-500 hover:text-white'
@@ -1179,6 +1246,7 @@ const App: React.FC = () => {
                 onSelect={setSelectedDishId}
                 onUpdateMenuPrice={handleUpdateDishMenuPrice}
                 onUpdateCategory={handleUpdateDishCategory}
+                onDishesAdded={(added) => setDishes((prev) => [...added, ...prev])}
                 menuUserId={workingUserId}
                 hotelHubAvailable={hasHotelHubAccess}
               />
@@ -1199,6 +1267,9 @@ const App: React.FC = () => {
                 </div>
               )}
             </>
+          )}
+          {activeTab === 'demos' && isPlatformStaff && (
+            <DemoVenuesPanel onOpen={(venue) => void openDemoVenue(venue)} />
           )}
           {activeTab === 'orders' && isPlatformStaff && (
             <>

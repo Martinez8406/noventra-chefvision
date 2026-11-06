@@ -15,6 +15,7 @@ import { MENU_CATEGORIES } from '../constants';
 import { sortHotelHubCategories, sortHotelHubSections } from '../utils/hotelHub';
 import { buildPublicMenuUrl } from '../utils/publicMenuShare';
 import { HotelHubSectionIcon } from './HotelHubSectionIcon';
+import { MenuImportPanel } from './MenuImportPanel';
 interface Props {
   dishes: Dish[];
   onToggleOnline: (id: string) => void;
@@ -28,6 +29,7 @@ interface Props {
   onSelect: (id: string) => void;
   onUpdateMenuPrice: (id: string, price: string, currency: RecommendationCurrency) => void;
   onUpdateCategory: (id: string, category: string | null) => void;
+  onDishesAdded?: (dishes: Dish[]) => void;
   menuUserId: string | null;
   hotelHubAvailable?: boolean;
 }
@@ -42,6 +44,7 @@ export const MenuManager: React.FC<Props> = ({
   onSelect,
   onUpdateMenuPrice,
   onUpdateCategory,
+  onDishesAdded,
   menuUserId,
   hotelHubAvailable = false,
 }) => {
@@ -507,6 +510,13 @@ export const MenuManager: React.FC<Props> = ({
         }
       `}</style>
 
+    <div className="space-y-6">
+    <MenuImportPanel
+      menuUserId={menuUserId}
+      existingCategories={menuCategories}
+      onDishesAdded={(added) => onDishesAdded?.(added)}
+      onCategoriesSaved={(categories) => persistMenuCategories(categories)}
+    />
     <div className="bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden">
       <div className="p-8 border-b border-slate-50 flex justify-between items-center">
         <div>
@@ -686,11 +696,15 @@ export const MenuManager: React.FC<Props> = ({
                 {/* Produkt */}
                 <td className="px-6 py-4">
                   <div className="flex items-center gap-3">
-                    <img
-                      src={dish.imageUrl}
-                      className="w-11 h-11 rounded-xl object-cover border border-slate-100 shrink-0"
-                      alt={dish.name}
-                    />
+                    {dish.imageUrl ? (
+                      <img
+                        src={dish.imageUrl}
+                        className="w-11 h-11 rounded-xl object-cover border border-slate-100 shrink-0"
+                        alt={dish.name}
+                      />
+                    ) : (
+                      <div className="w-11 h-11 rounded-xl bg-slate-100 border border-slate-100 shrink-0" aria-hidden />
+                    )}
                     <span className="font-bold text-slate-800 text-sm leading-tight">{dish.name}</span>
                   </div>
                 </td>
@@ -1093,6 +1107,7 @@ export const MenuManager: React.FC<Props> = ({
           </tbody>
         </table>
       </div>
+    </div>
     </div>
 
       {showFloatingScroll && (

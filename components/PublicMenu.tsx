@@ -20,6 +20,7 @@ import { normalizeCoverPosition, normalizeCoverScale } from '../utils/coverFrame
 import { buildPublicMenuUrl, getShareMenuText, tableStorageKey } from '../utils/publicMenuShare';
 import { navigateToPublicDish, navigateToPublicMenuList } from '../utils/publicMenuNavigation';
 import { PublicMenuSkeleton } from './PublicMenuSkeleton';
+import { ClaimDemoBanner } from './ClaimDemoBanner';
 import { PublicMenuCategoryTabs } from './PublicMenuCategoryTabs';
 import { GuestFeedbackSection } from './GuestFeedbackSection';
 import { GuestPromoSection } from './GuestPromoSection';
@@ -113,6 +114,7 @@ export const PublicMenu: React.FC<Props> = ({
   const [profileMenuCategories, setProfileMenuCategories] = useState<string[]>([]);
   const [profileCategoryTranslations, setProfileCategoryTranslations] = useState<Record<string, Partial<Record<PublicMenuLocale, string>>>>({});
   const [profileLoaded, setProfileLoaded] = useState(false);
+  const [demoClaimable, setDemoClaimable] = useState(false);
   const [feedbackAvailable, setFeedbackAvailable] = useState(false);
   const [guestClubEnabled, setGuestClubEnabled] = useState(false);
   const [welcomePercent, setWelcomePercent] = useState<number | null>(null);
@@ -411,6 +413,29 @@ export const PublicMenu: React.FC<Props> = ({
         if (!cancelled) setProfileLoaded(true);
       });
 
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+
+  useEffect(() => {
+    if (!supabase || !userId) {
+      setDemoClaimable(false);
+      return;
+    }
+    let cancelled = false;
+    supabase
+      .from('profiles')
+      .select('demo_venue, demo_claimed_at')
+      .eq('id', userId)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (cancelled || error) {
+          if (!cancelled) setDemoClaimable(false);
+          return;
+        }
+        setDemoClaimable(data?.demo_venue === true && !data?.demo_claimed_at);
+      });
     return () => {
       cancelled = true;
     };
@@ -877,7 +902,10 @@ export const PublicMenu: React.FC<Props> = ({
             shareText={`${getPublicDishCopy(dish, menuLocale).name} — ${restaurantTitle}`}
           />
           {hasGoogleReviews && (
-            <div className={`google-review-fab-wrap${isRtl ? ' google-review-fab-wrap--rtl' : ''}`}>
+            <div
+              className={`google-review-fab-wrap${isRtl ? ' google-review-fab-wrap--rtl' : ''}`}
+              style={demoClaimable ? { bottom: 132 } : undefined}
+            >
               {showReviewTooltip && (
                 <div className="google-review-fab-tooltip">{reviewFabLabels.tooltip}</div>
               )}
@@ -906,6 +934,7 @@ export const PublicMenu: React.FC<Props> = ({
               </a>
             </div>
           )}
+          {demoClaimable && <ClaimDemoBanner userId={userId} />}
         </div>
       );
     }
@@ -928,7 +957,7 @@ export const PublicMenu: React.FC<Props> = ({
 
   return (
     <div
-      className="min-h-screen w-full max-w-full overflow-x-hidden pb-20 px-4 sm:px-6"
+      className={`min-h-screen w-full max-w-full overflow-x-hidden px-4 sm:px-6 ${demoClaimable ? 'pb-40' : 'pb-20'}`}
       dir={isRtl ? 'rtl' : 'ltr'}
       lang={menuLangAttr}
       style={{
@@ -1218,7 +1247,10 @@ export const PublicMenu: React.FC<Props> = ({
       )}
 
       {menuMode === 'restaurant' && hasGoogleReviews && (
-        <div className={`google-review-fab-wrap${isRtl ? ' google-review-fab-wrap--rtl' : ''}`}>
+        <div
+          className={`google-review-fab-wrap${isRtl ? ' google-review-fab-wrap--rtl' : ''}`}
+          style={demoClaimable ? { bottom: 132 } : undefined}
+        >
           {showReviewTooltip && <div className="google-review-fab-tooltip">{reviewFabLabels.tooltip}</div>}
           <a
             href={reviewUrl}
@@ -1245,6 +1277,7 @@ export const PublicMenu: React.FC<Props> = ({
           </a>
         </div>
       )}
+      {demoClaimable && <ClaimDemoBanner userId={userId} />}
     </div>
   );
 };

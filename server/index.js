@@ -12,6 +12,8 @@ import { handleFeedback } from '../api/feedback.js';
 import { handleRequestService } from '../api/request-service.js';
 import { handleNotifyNewUser } from '../lib/notifyNewUser.js';
 import { handleCreateClientAccount } from '../lib/createClientAccount.js';
+import { handleImportMenu } from '../lib/menuImport/handleImportMenu.js';
+import { handleDemoVenues } from '../lib/demoVenue.js';
 import {
   handlePromoCodes,
   handlePromoPin,
@@ -263,6 +265,51 @@ app.post('/api/create-client-account', async (req, res) => {
     return res.status(result.status).json(result.body);
   } catch (err) {
     console.error('[create-client-account] unhandled', err);
+    return res.status(500).json({ error: err?.message || 'Błąd serwera.' });
+  }
+});
+
+app.post('/api/import-menu', async (req, res) => {
+  try {
+    const result = await handleImportMenu({
+      authorization: req.headers.authorization,
+      body: req.body || {},
+    });
+    return res.status(result.status).json(result.body);
+  } catch (err) {
+    console.error('[import-menu] unhandled', err);
+    return res.status(500).json({ error: err?.message || 'Błąd serwera.' });
+  }
+});
+
+app.get('/api/demo-venues', async (req, res) => {
+  try {
+    const result = await handleDemoVenues({
+      method: 'GET',
+      authorization: req.headers.authorization,
+      body: {},
+      query: req.query || {},
+      req,
+    });
+    return res.status(result.status).json(result.body);
+  } catch (err) {
+    console.error('[demo-venues] unhandled', err);
+    return res.status(500).json({ error: err?.message || 'Błąd serwera.' });
+  }
+});
+
+app.post('/api/demo-venues', async (req, res) => {
+  try {
+    const result = await handleDemoVenues({
+      method: 'POST',
+      authorization: req.headers.authorization,
+      body: req.body || {},
+      query: req.query || {},
+      req,
+    });
+    return res.status(result.status).json(result.body);
+  } catch (err) {
+    console.error('[demo-venues] unhandled', err);
     return res.status(500).json({ error: err?.message || 'Błąd serwera.' });
   }
 });

@@ -97,5 +97,28 @@
     "dishStatusUpdated": "Status dania zaktualizowany",
     "hotelHubVisibilityUpdated": "Widoczność Hotel Hub zaktualizowana",
     "hotelHubAssignmentSaved": "Przypisanie Hotel Hub zapisane"
+  },
+  "import": {
+    "title": "Import menu z PDF lub zdjęcia",
+    "subtitle": "Wgraj kartę dań. Nazwy zostają po polsku, tłumaczenia dołożą się tak jak przy ręcznie dodanych daniach.",
+    "open": "Importuj menu",
+    "file": "PDF albo zdjęcie",
+    "url": "Albo adres PDF",
+    "fetch": "Pobierz",
+    "reading": "Odczytuję kartę…",
+    "failed": "Nie udało się odczytać menu.",
+    "empty": "Nie ma pozycji do zapisania.",
+    "saveFailed": "Nie udało się zapisać dań.",
+    "rlsHint": "Dla menu demo uruchom migrację supabase/demo_venues.sql.",
+    "sourceText": "Odczyt z tekstu PDF",
+    "sourcePdf": "Odczyt ze skanu PDF",
+    "sourceImage": "Odczyt ze zdjęcia",
+    "previewHint": "Sprawdź {{count}} pozycji i popraw, zanim zapiszesz. Dania pojawią się od razu w menu publicznym.",
+    "name": "Nazwa dania",
+    "description": "Opis",
+    "category": "Kategoria",
+    "price": "Cena",
+    "remove": "Usuń pozycję",
+    "save": "Zapisz do menu"
   }
 }

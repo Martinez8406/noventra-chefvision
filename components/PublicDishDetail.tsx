@@ -65,12 +65,18 @@ export const PublicDishDetail: React.FC<Props> = ({
         )}
         <WatermarkWrapper show={!!showWatermark} className="relative h-full">
           <>
-            <img
-              src={dish.imageUrl}
-              alt={copy.name}
-              className="w-full h-full"
-              style={dishImageStyle(dish.imageObjectPosition, dish.imageScale)}
-            />
+            {dish.imageUrl ? (
+              <img
+                src={dish.imageUrl}
+                alt={copy.name}
+                className="w-full h-full"
+                style={dishImageStyle(dish.imageObjectPosition, dish.imageScale)}
+              />
+            ) : (
+              <div className="flex h-full w-full items-end bg-slate-800 p-8">
+                <p className="text-3xl font-black text-white">{copy.name}</p>
+              </div>
+            )}
             <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
           
           <button 

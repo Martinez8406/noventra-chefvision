@@ -89,12 +89,18 @@ export const PublicDishCard: React.FC<Props> = ({
         )}
         <WatermarkWrapper show={!!showWatermark} className="block h-full w-full">
           <div className="h-full w-full transition-transform duration-500 group-hover:scale-105">
-            <img
-              src={dish.imageUrl}
-              alt={copy.name}
-              className="w-full h-full"
-              style={dishImageStyle(dish.imageObjectPosition, dish.imageScale)}
-            />
+            {dish.imageUrl ? (
+              <img
+                src={dish.imageUrl}
+                alt={copy.name}
+                className="w-full h-full"
+                style={dishImageStyle(dish.imageObjectPosition, dish.imageScale)}
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center bg-slate-100 text-sm font-semibold text-slate-400">
+                {copy.name}
+              </div>
+            )}
           </div>
         </WatermarkWrapper>
       </div>
