@@ -30,6 +30,7 @@ interface Props {
   onUpdateMenuPrice: (id: string, price: string, currency: RecommendationCurrency) => void;
   onUpdateCategory: (id: string, category: string | null) => void;
   onDishesAdded?: (dishes: Dish[]) => void;
+  importSignal?: number;
   menuUserId: string | null;
   hotelHubAvailable?: boolean;
 }
@@ -45,6 +46,7 @@ export const MenuManager: React.FC<Props> = ({
   onUpdateMenuPrice,
   onUpdateCategory,
   onDishesAdded,
+  importSignal = 0,
   menuUserId,
   hotelHubAvailable = false,
 }) => {
@@ -511,12 +513,15 @@ export const MenuManager: React.FC<Props> = ({
       `}</style>
 
     <div className="space-y-6">
+    <div className="hidden lg:block">
     <MenuImportPanel
       menuUserId={menuUserId}
       existingCategories={menuCategories}
+      openSignal={importSignal}
       onDishesAdded={(added) => onDishesAdded?.(added)}
       onCategoriesSaved={(categories) => persistMenuCategories(categories)}
     />
+    </div>
     <div className="bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden">
       <div className="p-8 border-b border-slate-50 flex justify-between items-center">
         <div>

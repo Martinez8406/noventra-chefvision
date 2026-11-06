@@ -9,6 +9,7 @@ import { MenuStatsPanel } from './components/MenuStatsPanel';
 import { SettingsPanel, type SettingsSection } from './components/SettingsPanel';
 import { KitchenWall } from './components/KitchenWall';
 import { MenuManager } from './components/MenuManager';
+import { MenuImportPanel } from './components/MenuImportPanel';
 import { HotelHubManager } from './components/HotelHubManager';
 import { RestaurantInfoManager } from './components/RestaurantInfoManager';
 import { PromotionsManager } from './components/PromotionsManager';
@@ -163,6 +164,7 @@ const App: React.FC = () => {
   const [startPromoBarVisible, setStartPromoBarVisible] = useState(false);
   /** Gdy admin/staff edytuje konto klienta (zlecenie menu lub Premium). */
   const [managingClient, setManagingClient] = useState<ManagingClientContext | null>(null);
+  const [importSignal, setImportSignal] = useState(0);
   const { t: tNav } = useTranslation('nav');
   const { t: tSidebar } = useTranslation('sidebar');
   const { t: tKitchen } = useTranslation('kitchen');
@@ -931,6 +933,38 @@ const App: React.FC = () => {
           </div>
 
           <nav className="space-y-2">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('menu');
+                setImportSignal((value) => value + 1);
+                setIsSidebarOpen(false);
+              }}
+              className="w-full flex items-center gap-4 px-4 py-3 rounded-2xl text-sm font-black text-left text-amber-300 bg-amber-400/10 hover:bg-amber-400/20"
+            >
+              <span className="w-5 shrink-0 flex justify-center">
+                <BookOpen size={20} />
+              </span>
+              <span className="leading-tight">{tMenu('import.open')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('demos');
+                setIsSidebarOpen(false);
+                window.setTimeout(() => {
+                  document.getElementById('menu-demo-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }, 50);
+              }}
+              className={`w-full flex items-center gap-4 px-4 py-3 rounded-2xl text-sm font-black text-left ${
+                activeTab === 'demos' ? 'text-white bg-white/5' : 'text-zinc-200 hover:text-white'
+              }`}
+            >
+                <span className="w-5 shrink-0 flex justify-center">
+                  <Store size={20} />
+                </span>
+                <span className="leading-tight">{tNav('demos', { defaultValue: 'Menu demo' })}</span>
+              </button>
             {NAV_ITEM_DEFS.map((tab) => {
               const locked =
                 tab.id === 'hotel-hub'
@@ -959,23 +993,6 @@ const App: React.FC = () => {
                 </button>
               );
             })}
-
-            {isPlatformStaff && (
-              <button
-                type="button"
-                onClick={() => handleNavClick('demos')}
-                className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-black transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/25 ${
-                  activeTab === 'demos' ? 'text-white bg-white/5' : 'text-zinc-500 hover:text-white'
-                }`}
-              >
-                <div className="flex items-center gap-4 text-left min-w-0">
-                  <span className="w-5 shrink-0 flex justify-center">
-                    <Store size={20} />
-                  </span>
-                  <span className="leading-tight">{tNav('demos', { defaultValue: 'Menu demo' })}</span>
-                </div>
-              </button>
-            )}
 
             {isPlatformStaff && (
               <button
@@ -1166,6 +1183,35 @@ const App: React.FC = () => {
         </header>
 
         <div className="p-6 md:p-10 max-w-5xl mx-auto min-h-0 w-full">
+          <div className="lg:hidden mb-6 space-y-3">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('demos');
+                window.setTimeout(() => {
+                  document.getElementById('menu-demo-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }, 50);
+              }}
+              className={`w-full rounded-3xl border px-5 py-4 text-left shadow-sm ${
+                activeTab === 'demos'
+                  ? 'border-slate-900 bg-slate-900 text-white'
+                  : 'border-slate-200 bg-white text-slate-900'
+              }`}
+            >
+              <span className="block text-lg font-black">{tNav('demos', { defaultValue: 'Menu demo' })}</span>
+              <span className={`mt-1 block text-sm ${activeTab === 'demos' ? 'text-slate-300' : 'text-slate-500'}`}>
+                Link i kod QR dla lokalu, zanim klient założy konto.
+              </span>
+            </button>
+            <MenuImportPanel
+              menuUserId={workingUserId}
+              existingCategories={[]}
+              defaultOpen
+              openSignal={importSignal}
+              onDishesAdded={(added) => setDishes((prev) => [...added, ...prev])}
+              onCategoriesSaved={() => {}}
+            />
+          </div>
           {activeTab === 'kuchnia' && (
             <div className="space-y-8">
               <h2 className="text-3xl font-black text-slate-900 tracking-tight italic">{tNav('kuchnia')}</h2>
@@ -1247,6 +1293,7 @@ const App: React.FC = () => {
                 onUpdateMenuPrice={handleUpdateDishMenuPrice}
                 onUpdateCategory={handleUpdateDishCategory}
                 onDishesAdded={(added) => setDishes((prev) => [...added, ...prev])}
+                importSignal={importSignal}
                 menuUserId={workingUserId}
                 hotelHubAvailable={hasHotelHubAccess}
               />
@@ -1268,8 +1315,10 @@ const App: React.FC = () => {
               )}
             </>
           )}
-          {activeTab === 'demos' && isPlatformStaff && (
-            <DemoVenuesPanel onOpen={(venue) => void openDemoVenue(venue)} />
+          {activeTab === 'demos' && (
+            <div id="menu-demo-panel" className="scroll-mt-20">
+              <DemoVenuesPanel onOpen={(venue) => void openDemoVenue(venue)} />
+            </div>
           )}
           {activeTab === 'orders' && isPlatformStaff && (
             <>

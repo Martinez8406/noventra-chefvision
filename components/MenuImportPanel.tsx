@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FileUp, Loader2, Trash2 } from 'lucide-react';
 import { ALLERGENS_LIST } from '../constants';
@@ -26,6 +26,10 @@ interface Props {
   existingCategories: string[];
   onDishesAdded: (dishes: Dish[]) => void;
   onCategoriesSaved: (categories: string[]) => void;
+  /** Formularz od razu otwarty — na telefonie, bez drugiego kliknięcia. */
+  defaultOpen?: boolean;
+  /** Zwiększ, żeby otworzyć kartę i przewinąć do niej. */
+  openSignal?: number;
 }
 
 async function authHeaders(): Promise<Record<string, string>> {
@@ -63,9 +67,12 @@ export const MenuImportPanel: React.FC<Props> = ({
   existingCategories,
   onDishesAdded,
   onCategoriesSaved,
+  defaultOpen = false,
+  openSignal = 0,
 }) => {
   const { t } = useTranslation('menu');
-  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(defaultOpen);
   const [pdfUrl, setPdfUrl] = useState('');
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -73,6 +80,12 @@ export const MenuImportPanel: React.FC<Props> = ({
   const [warnings, setWarnings] = useState<string[]>([]);
   const [source, setSource] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<ImportedDishDraft[] | null>(null);
+
+  useEffect(() => {
+    if (!openSignal) return;
+    setOpen(true);
+    rootRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [openSignal]);
 
   const sourceLabel =
     source === 'pdf-text'
@@ -181,8 +194,19 @@ export const MenuImportPanel: React.FC<Props> = ({
       if (saved.length === 0) throw new Error(t('import.saveFailed'));
       onDishesAdded(saved);
 
+      let knownCategories = existingCategories;
+      if (supabase && menuUserId) {
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('menu_categories')
+          .eq('id', menuUserId)
+          .maybeSingle();
+        if (Array.isArray(profile?.menu_categories)) {
+          knownCategories = profile.menu_categories.map((item: unknown) => String(item));
+        }
+      }
       const categories = mergeCategories(
-        existingCategories,
+        knownCategories,
         rows.map((row) => row.category).filter(Boolean),
       );
       if (categories.length > 0 && supabase) {
@@ -218,7 +242,7 @@ export const MenuImportPanel: React.FC<Props> = ({
   };
 
   return (
-    <div className="bg-white rounded-3xl shadow-xl border border-slate-100 p-6 sm:p-8">
+    <div ref={rootRef} data-import-menu className="bg-white rounded-3xl shadow-xl border border-slate-100 p-6 sm:p-8 scroll-mt-20">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h3 className="text-lg font-black text-slate-800">{t('import.title')}</h3>
