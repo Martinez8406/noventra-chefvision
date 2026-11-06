@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import {
   BF_COUPONS,
   BF_FLYER_COPY,
@@ -264,6 +268,11 @@ check('pricing UI renders the Black Friday lines from the shared view', () => {
   assert.match(page, /blackFriday\.flyerLine/);
   assert.match(page, /blackFriday\.flyerPln/);
   assert.match(page, /formatZlAmount/);
+  assert.match(page, /line-through/);
+  assert.match(
+    page,
+    /blackFriday\.active\s*\?\s*`\$\{blackFriday\.menuLine\}\. \$\{blackFriday\.flyerLine\}\.`\s*:\s*`Wdrożenie menu \(\$\{PRICES_PLN\.menuService\} zł\) oraz ulotka QR \(\$\{PRICES_PLN\.flyerService\} zł\) to płatności jednorazowe/,
+  );
   assert.match(modal, /blackFridayPricingView/);
   assert.match(modal, /blackFriday\.premiumLine/);
   assert.match(modal, /blackFriday\.premiumMonthlyPln/);
@@ -427,6 +436,86 @@ await checkAsync('missing coupon env keeps full price during the window', async 
   });
   assert.strictEqual(duePlnFromSession(flyer).duePln, 149);
   assert.strictEqual(flyer.discounts, undefined);
+});
+
+function withWallClock(at, fn) {
+  const RealDate = Date;
+  class WallDate extends RealDate {
+    constructor(...args) {
+      if (args.length === 0) super(at.getTime());
+      else super(...args);
+    }
+
+    static now() {
+      return at.getTime();
+    }
+  }
+  globalThis.Date = WallDate;
+  try {
+    return fn();
+  } finally {
+    globalThis.Date = RealDate;
+  }
+}
+
+let renderPricingHtml;
+
+async function renderPricingPage(at) {
+  if (!renderPricingHtml) {
+    const require = createRequire(import.meta.url);
+    const esbuild = require('esbuild');
+    const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+    const outfile = path.join(os.tmpdir(), `chefvision-pricing-render-${process.pid}.cjs`);
+    await esbuild.build({
+      absWorkingDir: root,
+      stdin: {
+        contents: `
+          import { createElement } from 'react';
+          import { renderToStaticMarkup } from 'react-dom/server';
+          import { PricingPage } from './components/PricingPage.tsx';
+          export function renderPricingHtml() {
+            return renderToStaticMarkup(createElement(PricingPage, {
+              onBack() {},
+              onBuy: async () => {},
+            }));
+          }
+        `,
+        resolveDir: root,
+        loader: 'ts',
+        sourcefile: 'render-pricing.tsx',
+      },
+      bundle: true,
+      format: 'cjs',
+      platform: 'node',
+      outfile,
+      jsx: 'automatic',
+    });
+    const mod = require(outfile);
+    renderPricingHtml = mod.renderPricingHtml;
+  }
+  return withWallClock(at, () => renderPricingHtml());
+}
+
+await checkAsync('pricing cards render Black Friday prices inside the window', async () => {
+  const during = await renderPricingPage(DURING);
+  assert.match(during, /line-through[^>]*>\s*89 zł/);
+  assert.match(during, /44,50 zł/);
+  assert.match(during, /174,50 zł/);
+  assert.match(during, /74,50 zł/);
+  assert.match(during, /przez 3 miesiące/);
+  assert.match(during, /Wdrożenie menu: 174,50 zł zamiast 349 zł/);
+  assert.match(during, /Ulotka QR: 74,50 zł zamiast 149 zł/);
+  assert.doesNotMatch(during, /płatności jednorazowe — nie zmieniają planu subskrypcji/);
+  assert.match(during, /line-through[^>]*>\s*349 zł/);
+  assert.match(during, /line-through[^>]*>\s*149 zł/);
+
+  const outside = await renderPricingPage(AFTER);
+  assert.match(outside, />89 zł</);
+  assert.doesNotMatch(outside, /44,50 zł/);
+  assert.doesNotMatch(outside, /174,50 zł/);
+  assert.doesNotMatch(outside, /74,50 zł/);
+  assert.match(outside, /Wdrożenie menu \(349 zł\) oraz ulotka QR \(149 zł\) to płatności jednorazowe — nie zmieniają planu subskrypcji/);
+  assert.doesNotMatch(outside, /line-through/);
 });
 
 if (failed) {

@@ -223,6 +223,11 @@ export const PricingPage: React.FC<Props> = ({
               Najpopularniejszy
             </div>
             <p className="mt-5 text-4xl font-black text-slate-900 tracking-tight">
+              {!yearly && blackFriday.active && (
+                <span className="mr-2 text-2xl font-bold text-slate-400 line-through tabular-nums">
+                  {formatZlAmount(PRICES_PLN.premiumMonth)} zł
+                </span>
+              )}
               {formatZlAmount(yearly ? PRICES_PLN.premiumYear : blackFriday.premiumMonthlyPln)} zł
               <span className="text-lg font-bold text-slate-500"> {yearly ? '/ rok' : '/ miesiąc'}</span>
             </p>
@@ -289,6 +294,7 @@ export const PricingPage: React.FC<Props> = ({
           <ServiceCard
             title="Wdrożenie menu"
             price={blackFriday.menuPln}
+            compareAt={blackFriday.active ? PRICES_PLN.menuService : undefined}
             note={blackFriday.active ? blackFriday.menuLine : 'Gratis przy zakupie rocznego planu Premium.'}
             detail={blackFriday.active ? 'Gratis przy zakupie rocznego planu Premium.' : undefined}
             noteClassName={blackFriday.active ? 'font-semibold text-emerald-700' : undefined}
@@ -303,6 +309,7 @@ export const PricingPage: React.FC<Props> = ({
           <ServiceCard
             title="Ulotka QR"
             price={blackFriday.flyerPln}
+            compareAt={blackFriday.active ? PRICES_PLN.flyerService : undefined}
             note={blackFriday.active ? blackFriday.flyerLine : 'Gratis przy zakupie rocznego planu Start lub Premium.'}
             detail={blackFriday.active ? 'Gratis przy zakupie rocznego planu Start lub Premium.' : undefined}
             noteClassName={blackFriday.active ? 'font-semibold text-emerald-700' : undefined}
@@ -373,7 +380,7 @@ export const PricingPage: React.FC<Props> = ({
           Tokeny subskrypcyjne resetują się 1. dnia każdego miesiąca i nie przechodzą na kolejny okres.
           Tokeny z paczki są bezterminowe.{' '}
           {blackFriday.active
-            ? `${blackFriday.menuLine}. ${blackFriday.flyerLine}.`}
+            ? `${blackFriday.menuLine}. ${blackFriday.flyerLine}.`
             : `Wdrożenie menu (${PRICES_PLN.menuService} zł) oraz ulotka QR (${PRICES_PLN.flyerService} zł) to płatności jednorazowe — nie zmieniają planu subskrypcji.`}
           Wdrożenie menu jest gratis przy rocznym Premium. Ulotka QR jest gratis przy rocznym Start lub Premium.
           Plan roczny to jedna płatność za 12 miesięcy.
@@ -388,6 +395,7 @@ export const PricingPage: React.FC<Props> = ({
 function ServiceCard({
   title,
   price,
+  compareAt,
   note,
   detail,
   noteClassName,
@@ -401,6 +409,7 @@ function ServiceCard({
 }: {
   title: string;
   price: number;
+  compareAt?: number;
   note: string;
   detail?: string;
   noteClassName?: string;
@@ -416,6 +425,11 @@ function ServiceCard({
     <div className="flex flex-col rounded-[28px] border border-slate-200 bg-white p-6 sm:p-7 shadow-sm">
       <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Usługa jednorazowa</p>
       <p className="mt-3 text-3xl font-black text-slate-900 tracking-tight">
+        {compareAt != null && compareAt !== price && (
+          <span className="mr-2 text-xl font-bold text-slate-400 line-through tabular-nums">
+            {formatZlAmount(compareAt)} zł
+          </span>
+        )}
         {formatZlAmount(price)} zł
         <span className="text-base font-bold text-slate-500"> jednorazowo</span>
       </p>
