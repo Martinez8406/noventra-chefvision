@@ -4,6 +4,8 @@ import { Crown, CreditCard, Loader2, ExternalLink } from 'lucide-react';
 import { authService } from '../services/supabaseService';
 import { createBillingPortalSession, createCheckoutSession } from '../services/stripeService';
 import { formatTokenStatusI18n } from '../utils/formatTokenStatusI18n';
+import { blackFridayPricingView } from '../lib/blackFriday.js';
+import { PRICES_PLN } from '../lib/pricingCatalog.js';
 import type { UserProfile } from '../types';
 
 interface Props {
@@ -60,6 +62,7 @@ export const SubscriptionSettings: React.FC<Props> = ({ userId }) => {
   const hasStripePortal =
     !!stripeCustomerId && stripeCustomerId !== 'manual';
 
+  const blackFriday = blackFridayPricingView();
   const statusLabel = profile
     ? formatTokenStatusI18n(
         profile.subscriptionStatus,
@@ -153,6 +156,15 @@ export const SubscriptionSettings: React.FC<Props> = ({ userId }) => {
           </div>
         </div>
       </div>
+
+      {!isPremium && !isLifetime && blackFriday.active && (
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-950">
+          <p className="font-black">{blackFriday.premiumLine}</p>
+          <p className="mt-1">
+            Przycisk otwiera miesięczny Premium. Plan roczny ({PRICES_PLN.premiumYear} zł) i Start nie są w tej promocji.
+          </p>
+        </div>
+      )}
 
       <div className="flex flex-wrap gap-3">
         {!isPremium && (

@@ -77,6 +77,46 @@ function fakeStripe() {
         };
       },
     },
+    coupons: {
+      async retrieve(id) {
+        if (id === 'bf2026_premium_40pln_3mo') {
+          return {
+            id,
+            valid: true,
+            amount_off: 4000,
+            currency: 'pln',
+            percent_off: null,
+            duration: 'repeating',
+            duration_in_months: 3,
+          };
+        }
+        if (id === 'bf2026_menu_100pct_once') {
+          return {
+            id,
+            valid: true,
+            percent_off: 100,
+            amount_off: null,
+            duration: 'once',
+            duration_in_months: null,
+          };
+        }
+        const spec = Object.values(BF_COUPONS).find((item) => item.id === id);
+        if (!spec) {
+          const err = new Error(`No such coupon: ${id}`);
+          err.code = 'resource_missing';
+          err.statusCode = 404;
+          throw err;
+        }
+        return {
+          id,
+          valid: true,
+          percent_off: spec.percent_off,
+          amount_off: null,
+          duration: spec.duration,
+          duration_in_months: spec.duration_in_months ?? null,
+        };
+      },
+    },
     checkout: {
       sessions: {
         async create(params) {
@@ -105,7 +145,7 @@ function duePlnFromSession(params) {
   };
 }
 
-async function openCheckout(plan, at, envExtra) {
+async function openCheckoutRaw(plan, at, envExtra, extraArgs = {}) {
   const stripe = fakeStripe();
   const previous = {};
   const keys = [
@@ -132,16 +172,22 @@ async function openCheckout(plan, at, envExtra) {
       userId: 'user_test',
       planType: plan,
       now: at,
+      ...extraArgs,
     });
-    assert.strictEqual(result.ok, true);
-    assert.strictEqual(stripe.sessions.length, 1);
-    return stripe.sessions[0];
+    return { stripe, result };
   } finally {
     for (const key of keys) {
       if (previous[key] == null) delete process.env[key];
       else process.env[key] = previous[key];
     }
   }
+}
+
+async function openCheckout(plan, at, envExtra, extraArgs) {
+  const { stripe, result } = await openCheckoutRaw(plan, at, envExtra, extraArgs);
+  assert.strictEqual(result.ok, true, result.error);
+  assert.strictEqual(stripe.sessions.length, 1);
+  return stripe.sessions[0];
 }
 
 check('Warsaw window bounds are 6.11 00:00 through 30.11 23:59:59.999', () => {
@@ -256,6 +302,9 @@ check('pricing copy is shown only inside the window', () => {
 check('pricing UI renders the Black Friday lines from the shared view', () => {
   const page = fs.readFileSync(new URL('../components/PricingPage.tsx', import.meta.url), 'utf8');
   const modal = fs.readFileSync(new URL('../components/PremiumUpsellModal.tsx', import.meta.url), 'utf8');
+  const settings = fs.readFileSync(new URL('../components/SubscriptionSettings.tsx', import.meta.url), 'utf8');
+  const promoBar = fs.readFileSync(new URL('../components/StartPlanPromoBar.tsx', import.meta.url), 'utf8');
+  const app = fs.readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
   assert.match(page, /blackFridayPricingView/);
   assert.match(page, /blackFriday\.premiumLine/);
   assert.match(page, /blackFriday\.menuLine/);
@@ -264,9 +313,19 @@ check('pricing UI renders the Black Friday lines from the shared view', () => {
   assert.match(page, /blackFriday\.flyerLine/);
   assert.match(page, /blackFriday\.flyerPln/);
   assert.match(page, /formatZlAmount/);
+  assert.match(page, /line-through/);
+  assert.doesNotMatch(page, /flyerLine\}\.`\}/);
+  assert.match(page, /blackFriday\.flyerLine\}\. To płatności jednorazowe/);
+  assert.match(page, /Plan roczny zostaje \$\{PRICES_PLN\.premiumYear\} zł/);
   assert.match(modal, /blackFridayPricingView/);
   assert.match(modal, /blackFriday\.premiumLine/);
   assert.match(modal, /blackFriday\.premiumMonthlyPln/);
+  assert.match(modal, /line-through/);
+  assert.match(settings, /blackFriday\.premiumLine/);
+  assert.match(settings, /PRICES_PLN\.premiumYear/);
+  assert.match(promoBar, /blackFriday\.premiumLine/);
+  assert.match(promoBar, /Plan Start — 49 zł\/mies\./);
+  assert.match(app, /isPricingPage && \(session \|\| !isSyncing\)/);
 });
 
 check('coupon matcher accepts only the 50% discount', () => {
@@ -342,6 +401,8 @@ await checkAsync('during the window checkout is 44,50 zł for 3 months, 174,50 z
   assert.strictEqual(premiumDue.coupon.duration_in_months, 3);
   assert.strictEqual(premiumDue.coupon.percent_off, 50);
   assert.deepStrictEqual(premium.discounts, [{ coupon: BF_COUPONS.premium.id }]);
+  assert.strictEqual(premium.discounts.length, 1);
+  assert.strictEqual(premium.allow_promotion_codes, undefined);
   assert.strictEqual(premium.metadata.promotion, 'black_friday_2026');
   assert.strictEqual(premium.subscription_data.metadata.promotion, undefined);
   assert.strictEqual(premium.subscription_data.metadata.planType, 'premium');
@@ -409,24 +470,80 @@ await checkAsync('yearly, Start and tokens stay full price with no coupon', asyn
   }
 });
 
-await checkAsync('missing coupon env keeps full price during the window', async () => {
-  const premium = await openCheckout('premium', DURING, {
-    [BF_PREMIUM_COUPON_ENV]: '   ',
-    [BF_MENU_COUPON_ENV]: '',
-    [BF_FLYER_COUPON_ENV]: '',
+await checkAsync('missing coupon env refuses Premium, menu and flyer during the window', async () => {
+  for (const [plan, envExtra] of [
+    ['premium', {
+      [BF_PREMIUM_COUPON_ENV]: '   ',
+      [BF_MENU_COUPON_ENV]: '',
+      [BF_FLYER_COUPON_ENV]: '',
+    }],
+    ['menu_service', null],
+    ['flyer_service', {
+      [BF_PREMIUM_COUPON_ENV]: BF_COUPONS.premium.id,
+      [BF_MENU_COUPON_ENV]: BF_COUPONS.menu_service.id,
+      [BF_FLYER_COUPON_ENV]: '',
+    }],
+  ]) {
+    const { stripe, result } = await openCheckoutRaw(plan, DURING, envExtra);
+    assert.strictEqual(result.ok, false, plan);
+    assert.strictEqual(result.status, 503, plan);
+    assert.strictEqual(stripe.sessions.length, 0, plan);
+  }
+});
+
+await checkAsync('outside the window a missing coupon still charges the list price', async () => {
+  for (const at of [BEFORE, AFTER]) {
+    const premium = await openCheckout('premium', at, null);
+    assert.strictEqual(duePlnFromSession(premium).duePln, 89);
+    assert.strictEqual(premium.discounts, undefined);
+  }
+});
+
+await checkAsync('superseded 49 zł and free-menu coupons are refused inside the window', async () => {
+  const oldPremium = await openCheckoutRaw('premium', DURING, {
+    [BF_PREMIUM_COUPON_ENV]: 'bf2026_premium_40pln_3mo',
   });
-  assert.strictEqual(duePlnFromSession(premium).duePln, 89);
-  assert.strictEqual(premium.discounts, undefined);
-  const menu = await openCheckout('menu_service', DURING, null);
-  assert.strictEqual(duePlnFromSession(menu).duePln, 349);
-  assert.strictEqual(menu.discounts, undefined);
-  const flyer = await openCheckout('flyer_service', DURING, {
-    [BF_PREMIUM_COUPON_ENV]: BF_COUPONS.premium.id,
-    [BF_MENU_COUPON_ENV]: BF_COUPONS.menu_service.id,
-    [BF_FLYER_COUPON_ENV]: '',
+  assert.strictEqual(oldPremium.result.ok, false);
+  assert.strictEqual(oldPremium.result.status, 503);
+  assert.strictEqual(oldPremium.stripe.sessions.length, 0);
+  assert.match(oldPremium.result.error, /nie zgadza się z ofertą −50%/);
+
+  const oldMenu = await openCheckoutRaw('menu_service', DURING, {
+    [BF_MENU_COUPON_ENV]: 'bf2026_menu_100pct_once',
   });
-  assert.strictEqual(duePlnFromSession(flyer).duePln, 149);
-  assert.strictEqual(flyer.discounts, undefined);
+  assert.strictEqual(oldMenu.result.ok, false);
+  assert.strictEqual(oldMenu.stripe.sessions.length, 0);
+
+  const missingCoupon = await openCheckoutRaw('flyer_service', DURING, {
+    [BF_FLYER_COUPON_ENV]: 'bf2026_flyer_does_not_exist',
+  });
+  assert.strictEqual(missingCoupon.result.ok, false);
+  assert.strictEqual(missingCoupon.stripe.sessions.length, 0);
+});
+
+await checkAsync('before the window an old coupon id is ignored', async () => {
+  const params = await openCheckout('premium', BEFORE, {
+    [BF_PREMIUM_COUPON_ENV]: 'bf2026_premium_40pln_3mo',
+  });
+  assert.strictEqual(duePlnFromSession(params).duePln, 89);
+  assert.strictEqual(params.discounts, undefined);
+});
+
+await checkAsync('client amount and client coupon cannot change the charge', async () => {
+  const params = await openCheckout('premium', DURING, couponEnv, {
+    amount: 100,
+    unit_amount: 100,
+    discounts: [{ coupon: 'bf2026_menu_100pct_once' }],
+  });
+  assert.strictEqual(duePlnFromSession(params).duePln, 44.5);
+  assert.deepStrictEqual(params.discounts, [{ coupon: BF_COUPONS.premium.id }]);
+  assert.strictEqual(params.line_items[0].price, 'price_premium_89');
+  const annual = await openCheckout('annual', DURING, couponEnv, {
+    amount: 100,
+    discounts: [{ coupon: BF_COUPONS.premium.id }],
+  });
+  assert.strictEqual(duePlnFromSession(annual).duePln, 790);
+  assert.strictEqual(annual.discounts, undefined);
 });
 
 if (failed) {

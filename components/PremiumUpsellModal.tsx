@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { Check, Crown, X } from 'lucide-react';
 import { blackFridayPricingView, formatZlAmount } from '../lib/blackFriday.js';
+import { PRICES_PLN } from '../lib/pricingCatalog.js';
 
 export const PREMIUM_UPSELL_FEATURES = [
   'Profesjonalne zdjęcia AI',
@@ -77,6 +78,11 @@ export const PremiumUpsellModal: React.FC<Props> = ({ open, onClose, onUpgrade }
         </ul>
 
         <div className="mb-6 rounded-2xl border border-white/10 bg-white/[0.04] px-5 py-4 text-center">
+          {blackFriday.active && (
+            <p className="text-sm font-bold text-zinc-500 line-through">
+              {formatZlAmount(PRICES_PLN.premiumMonth)} zł
+            </p>
+          )}
           <p className="text-3xl font-black text-white tracking-tight">
             {formatZlAmount(blackFriday.premiumMonthlyPln)} zł
             <span className="text-base font-bold text-zinc-400"> / miesiąc</span>

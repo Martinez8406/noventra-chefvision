@@ -757,7 +757,7 @@ const App: React.FC = () => {
     return <VerifyApp restaurantIdFromRoute={verifyRoute.restaurantId} />;
   }
 
-  if (isPricingPage && session) {
+  if (isPricingPage && (session || !isSyncing)) {
     return (
       <PricingPage
         subscriptionStatus={currentUser?.subscriptionStatus}

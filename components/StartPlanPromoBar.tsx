@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Sparkles, Wand2, X } from 'lucide-react';
+import { blackFridayPricingView } from '../lib/blackFriday.js';
 import type { SubscriptionStatus } from '../types';
 
 const DISMISS_KEY = 'chefvision_start_promo_dismissed_at';
@@ -55,6 +56,7 @@ export const StartPlanPromoBar: React.FC<Props> = ({
   if (!visible) return null;
 
   const isTrial = subscriptionStatus === 'trial';
+  const blackFriday = blackFridayPricingView();
 
   return (
     <div
@@ -79,6 +81,11 @@ export const StartPlanPromoBar: React.FC<Props> = ({
                   ? 'Po trialu wybierz Start albo Premium. Przy rocznym Premium wdrożenie menu jest w cenie.'
                   : 'Menu bez znaku wodnego i tokeny AI. Wdrożenie menu i ulotkę QR można zlecić osobno.'}
               </p>
+              {blackFriday.active && (
+                <p className="text-xs font-semibold text-emerald-300 mt-1 leading-relaxed">
+                  {blackFriday.premiumLine}. {blackFriday.menuLine}. {blackFriday.flyerLine}.
+                </p>
+              )}
             </div>
           </div>
 
