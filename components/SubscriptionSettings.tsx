@@ -4,6 +4,8 @@ import { Crown, CreditCard, Loader2, ExternalLink } from 'lucide-react';
 import { authService } from '../services/supabaseService';
 import { createBillingPortalSession, createCheckoutSession } from '../services/stripeService';
 import { formatTokenStatusI18n } from '../utils/formatTokenStatusI18n';
+import { blackFridayPricingView, formatZlAmount } from '../lib/blackFriday.js';
+import { PRICES_PLN } from '../lib/pricingCatalog.js';
 import type { UserProfile } from '../types';
 
 interface Props {
@@ -60,6 +62,7 @@ export const SubscriptionSettings: React.FC<Props> = ({ userId }) => {
   const hasStripePortal =
     !!stripeCustomerId && stripeCustomerId !== 'manual';
 
+  const blackFriday = blackFridayPricingView();
   const statusLabel = profile
     ? formatTokenStatusI18n(
         profile.subscriptionStatus,
@@ -153,6 +156,24 @@ export const SubscriptionSettings: React.FC<Props> = ({ userId }) => {
           </div>
         </div>
       </div>
+
+      {!isPremium && !isLifetime && blackFriday.active && (
+        <div className="rounded-[1.75rem] border-2 border-[#e3c06a] bg-[radial-gradient(90%_70%_at_100%_0%,rgba(120,84,18,0.42),transparent_58%),#12141a] px-5 py-4 text-[#f4f6f8] shadow-[0_0_24px_rgba(214,168,58,0.25)]">
+          <div className="flex flex-wrap gap-2">
+            <span className="inline-flex items-center rounded-full bg-[#e10600] px-3 py-1 text-[0.68rem] font-extrabold uppercase tracking-[0.06em] text-white">Black Friday</span>
+            <span className="inline-flex items-center rounded-full border border-white/15 bg-[#101218] px-2.5 py-1 text-xs font-extrabold text-white">-50%</span>
+          </div>
+          <p className="mt-3 text-3xl font-black tracking-tight">
+            <span className="mr-2 text-xl font-bold text-[#8d949e] line-through">{formatZlAmount(PRICES_PLN.premiumMonth)} zł</span>
+            <span className="text-[#ff2d2d]">{formatZlAmount(blackFriday.premiumMonthlyPln)} zł</span>
+            <span className="text-base font-bold text-[#f4f6f8]"> / miesiąc</span>
+          </p>
+          <p className="mt-2 text-sm font-semibold">{blackFriday.premiumLine}</p>
+          <p className="mt-1 text-sm text-[#a7b0bb]">
+            Przycisk otwiera miesięczny Premium. Plan roczny ({PRICES_PLN.premiumYear} zł) i Start nie są w tej promocji. Od 6 do 30 listopada.
+          </p>
+        </div>
+      )}
 
       <div className="flex flex-wrap gap-3">
         {!isPremium && (
