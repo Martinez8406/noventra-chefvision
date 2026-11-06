@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { Check, Crown, X } from 'lucide-react';
 import { blackFridayPricingView, formatZlAmount } from '../lib/blackFriday.js';
+import { PRICES_PLN } from '../lib/pricingCatalog.js';
 
 export const PREMIUM_UPSELL_FEATURES = [
   'Profesjonalne zdjęcia AI',
@@ -76,13 +77,30 @@ export const PremiumUpsellModal: React.FC<Props> = ({ open, onClose, onUpgrade }
           ))}
         </ul>
 
-        <div className="mb-6 rounded-2xl border border-white/10 bg-white/[0.04] px-5 py-4 text-center">
-          <p className="text-3xl font-black text-white tracking-tight">
-            {formatZlAmount(blackFriday.premiumMonthlyPln)} zł
-            <span className="text-base font-bold text-zinc-400"> / miesiąc</span>
+        <div className={`mb-6 rounded-2xl px-5 py-4 text-center ${
+          blackFriday.active
+            ? 'border-2 border-[#e3c06a] bg-[radial-gradient(90%_70%_at_100%_0%,rgba(120,84,18,0.42),transparent_58%),#12141a]'
+            : 'border border-white/10 bg-white/[0.04]'
+        }`}>
+          {blackFriday.active && (
+            <div className="mb-3 flex flex-wrap justify-center gap-2">
+              <span className="inline-flex items-center rounded-full bg-[#e10600] px-3 py-1 text-[0.68rem] font-extrabold uppercase tracking-[0.06em] text-white">Black Friday</span>
+              <span className="inline-flex items-center rounded-full border border-white/15 bg-[#101218] px-2.5 py-1 text-xs font-extrabold text-white">-50%</span>
+            </div>
+          )}
+          <p className="text-3xl font-black tracking-tight text-white">
+            {blackFriday.active && (
+              <span className="mr-2 text-xl font-bold text-[#8d949e] line-through">
+                {formatZlAmount(PRICES_PLN.premiumMonth)} zł
+              </span>
+            )}
+            <span className={blackFriday.active ? 'text-[#ff2d2d]' : undefined}>
+              {formatZlAmount(blackFriday.premiumMonthlyPln)} zł
+            </span>
+            <span className="text-base font-bold text-[#f4f6f8]"> / miesiąc</span>
           </p>
           {blackFriday.active && (
-            <p className="mt-2 text-sm font-semibold text-emerald-300">{blackFriday.premiumLine}</p>
+            <p className="mt-2 text-sm font-semibold text-[#f4f6f8]">{blackFriday.premiumLine}</p>
           )}
         </div>
 
@@ -92,7 +110,11 @@ export const PremiumUpsellModal: React.FC<Props> = ({ open, onClose, onUpgrade }
             onClose();
             onUpgrade();
           }}
-          className="w-full py-4 rounded-2xl font-black text-sm uppercase tracking-wide text-[#0a1a12] bg-gradient-to-r from-emerald-400 to-green-500 shadow-[0_0_28px_rgba(52,211,153,0.45)] hover:from-emerald-300 hover:to-green-400 transition-all active:scale-[0.98]"
+          className={`w-full py-4 rounded-2xl font-black text-sm uppercase tracking-wide text-[#102117] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f4f6f8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#121212] active:scale-[0.98] ${
+            blackFriday.active
+              ? 'bg-[#3dcf8e] hover:bg-[#34c484]'
+              : 'bg-gradient-to-r from-emerald-400 to-green-500 shadow-[0_0_28px_rgba(52,211,153,0.45)] hover:from-emerald-300 hover:to-green-400'
+          }`}
         >
           Przejdź do Premium
         </button>
