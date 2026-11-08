@@ -28,7 +28,7 @@ async function checkAsync(name, fn) {
   }
 }
 
-check('public checkout is paid; complimentary only with annual plans', () => {
+check('menu is included with Start and Premium; flyer stays annual-only', () => {
   assert.strictEqual(isFreeImplementationPlan('menu_service'), false);
   assert.strictEqual(isFreeImplementationPlan('flyer_service'), false);
   assert.strictEqual(isFreeImplementationPlan('implementation_bundle'), false);
@@ -37,9 +37,10 @@ check('public checkout is paid; complimentary only with annual plans', () => {
   assert.strictEqual(IMPLEMENTATION_OFFERS.menu_service.paidPrice, 349);
   assert.strictEqual(IMPLEMENTATION_OFFERS.flyer_service.paidPrice, 149);
   assert.deepStrictEqual(complimentaryServicesForPlan('annual'), ['menu_service', 'flyer_service']);
-  assert.deepStrictEqual(complimentaryServicesForPlan('start_annual'), ['flyer_service']);
-  assert.deepStrictEqual(complimentaryServicesForPlan('premium'), []);
-  assert.deepStrictEqual(complimentaryServicesForPlan('start'), []);
+  assert.deepStrictEqual(complimentaryServicesForPlan('start_annual'), ['menu_service', 'flyer_service']);
+  assert.deepStrictEqual(complimentaryServicesForPlan('premium'), ['menu_service']);
+  assert.deepStrictEqual(complimentaryServicesForPlan('start'), ['menu_service']);
+  assert.deepStrictEqual(complimentaryServicesForPlan('tokens'), []);
 });
 
 check('discord menu message', () => {

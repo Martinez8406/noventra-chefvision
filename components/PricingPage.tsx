@@ -7,6 +7,7 @@ import {
   PREMIUM_YEAR_LIST_PLN,
   PREMIUM_YEAR_SAVINGS_PLN,
   PRICES_PLN,
+  MENU_GRATIS_COPY,
   START_YEAR_LIST_PLN,
   START_YEAR_SAVINGS_PLN,
 } from '../lib/pricingCatalog.js';
@@ -203,7 +204,7 @@ export const PricingPage: React.FC<Props> = ({
                 </p>
                 <p className="font-black text-slate-900">Plan roczny: {PRICES_PLN.startYear} zł / rok</p>
                 <p className="font-semibold text-emerald-700">Oszczędzasz {START_YEAR_SAVINGS_PLN} zł</p>
-                <p className="mt-2 text-slate-600">Ulotka QR w cenie.</p>
+                <p className="mt-2 text-slate-600">{MENU_GRATIS_COPY}. Ulotka QR w cenie.</p>
               </div>
             )}
             <ul className="mt-6 space-y-2.5 flex-1">
@@ -273,7 +274,7 @@ export const PricingPage: React.FC<Props> = ({
                 <p className="font-semibold text-emerald-700">
                   Oszczędzasz {PREMIUM_YEAR_SAVINGS_PLN} zł · {PREMIUM_YEAR_DISCOUNT_PERCENT}% taniej
                 </p>
-                <p className="mt-2 text-slate-600">Wdrożenie menu i ulotka QR w cenie.</p>
+                <p className="mt-2 text-slate-600">{MENU_GRATIS_COPY}. Ulotka QR w cenie.</p>
               </div>
             )}
             <p className="mt-5 text-sm font-black text-slate-900">Wszystko ze Start +</p>
@@ -305,19 +306,18 @@ export const PricingPage: React.FC<Props> = ({
 
         <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
           <ServiceCard
-            title="Wdrożenie menu"
+            title="Przeniesienie karty"
             price={blackFriday.menuPln}
-            compareAt={blackFriday.active ? PRICES_PLN.menuService : undefined}
-            note={blackFriday.active ? blackFriday.menuLine : 'Gratis przy zakupie rocznego planu Premium.'}
-            detail={blackFriday.active ? 'Gratis przy zakupie rocznego planu Premium.' : undefined}
-            noteClassName={blackFriday.active ? 'font-semibold text-emerald-700' : undefined}
+            note={blackFriday.menuLine}
+            noteClassName="font-semibold text-emerald-700"
             features={MENU_SERVICE_FEATURES}
             active={menuActive}
             done={menuServiceStatus === 'done'}
-            busy={busy === 'menu_service'}
-            disabled={!!busy || menuActive}
+            busy={false}
+            disabled
+            purchasable={false}
             idleLabel="Zlecam wdrożenie"
-            onBuy={() => void handleBuy('menu_service')}
+            onBuy={() => {}}
           />
           <ServiceCard
             title="Ulotka QR"
@@ -392,10 +392,11 @@ export const PricingPage: React.FC<Props> = ({
         <p className="mt-10 text-center text-[11px] text-slate-400 leading-relaxed max-w-2xl mx-auto">
           Tokeny subskrypcyjne resetują się 1. dnia każdego miesiąca i nie przechodzą na kolejny okres.
           Tokeny z paczki są bezterminowe.{' '}
+          {MENU_GRATIS_COPY}.{' '}
           {blackFriday.active
-            ? `${blackFriday.menuLine}. ${blackFriday.flyerLine}.`
-            : `Wdrożenie menu (${PRICES_PLN.menuService} zł) oraz ulotka QR (${PRICES_PLN.flyerService} zł) to płatności jednorazowe — nie zmieniają planu subskrypcji.`}
-          Wdrożenie menu jest gratis przy rocznym Premium. Ulotka QR jest gratis przy rocznym Start lub Premium.
+            ? `${blackFriday.flyerLine}.`
+            : `Ulotka QR (${PRICES_PLN.flyerService} zł) to płatność jednorazowa — nie zmienia planu subskrypcji.`}
+          Ulotka QR jest gratis przy rocznym Start lub Premium.
           Plan roczny to jedna płatność za 12 miesięcy.
           Paczki +50 tokenów można dokupić w dowolnym momencie.
           Wezwanie kelnera / rachunek jest dostępne w planie Premium.
@@ -419,6 +420,7 @@ function ServiceCard({
   disabled,
   idleLabel,
   onBuy,
+  purchasable = true,
 }: {
   title: string;
   price: number;
@@ -433,6 +435,7 @@ function ServiceCard({
   disabled: boolean;
   idleLabel: string;
   onBuy: () => void;
+  purchasable?: boolean;
 }) {
   return (
     <div className="flex flex-col rounded-[28px] border border-slate-200 bg-white p-6 sm:p-7 shadow-sm">
@@ -465,7 +468,7 @@ function ServiceCard({
           </p>
         </div>
       )}
-      <button
+      {purchasable ? <button
         type="button"
         disabled={disabled}
         onClick={onBuy}
@@ -483,7 +486,7 @@ function ServiceCard({
         ) : (
           idleLabel
         )}
-      </button>
+      </button> : null}
     </div>
   );
 }
