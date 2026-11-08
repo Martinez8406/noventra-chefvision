@@ -27,6 +27,14 @@
       "destination": "/api/create-client-account?op=notify-new-user"
     },
     {
+      "source": "/api/import-menu",
+      "destination": "/api/create-client-account?route=import-menu"
+    },
+    {
+      "source": "/api/demo-venues",
+      "destination": "/api/create-client-account?route=demo-venues"
+    },
+    {
       "source": "/api/promo-pin",
       "destination": "/api/promo-codes?op=pin"
     },

@@ -97,5 +97,28 @@
     "dishStatusUpdated": "Dish status updated",
     "hotelHubVisibilityUpdated": "Hotel Hub visibility updated",
     "hotelHubAssignmentSaved": "Hotel Hub assignment saved"
+  },
+  "import": {
+    "title": "Import a menu from PDF or photo",
+    "subtitle": "Upload a menu. Original wording is kept, and the existing translation flow fills the other languages.",
+    "open": "Import menu",
+    "file": "PDF or photo",
+    "url": "Or a PDF URL",
+    "fetch": "Fetch",
+    "reading": "Reading the menu…",
+    "failed": "Could not read the menu.",
+    "empty": "There is nothing to save.",
+    "saveFailed": "Could not save the dishes.",
+    "rlsHint": "For a demo venue, run the supabase/demo_venues.sql migration.",
+    "sourceText": "Read from PDF text",
+    "sourcePdf": "Read from a scanned PDF",
+    "sourceImage": "Read from a photo",
+    "previewHint": "Check {{count}} items and edit them before saving. Dishes show on the public menu right away.",
+    "name": "Dish name",
+    "description": "Description",
+    "category": "Category",
+    "price": "Price",
+    "remove": "Remove item",
+    "save": "Save to menu"
   }
 }

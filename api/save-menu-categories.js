@@ -81,15 +81,23 @@ export async function handleSaveMenuCategories({ authorization, body = {} }) {
     if (role !== 'admin' && role !== 'staff') {
       return { status: 403, body: { error: 'Brak uprawnień do edycji menu klienta.' } };
     }
-    const { data: order } = await userClient
-      .from('menu_service_orders')
-      .select('id')
-      .eq('client_user_id', requestedTarget)
-      .in('status', ['pending', 'paid', 'in_progress', 'done'])
-      .limit(1)
+    const { data: demoProfile, error: demoError } = await userClient
+      .from('profiles')
+      .select('demo_venue')
+      .eq('id', requestedTarget)
       .maybeSingle();
-    if (!order?.id) {
-      return { status: 403, body: { error: 'Brak aktywnego zlecenia dla tego klienta.' } };
+    const demoVenue = !demoError && demoProfile?.demo_venue === true;
+    if (!demoVenue) {
+      const { data: order } = await userClient
+        .from('menu_service_orders')
+        .select('id')
+        .eq('client_user_id', requestedTarget)
+        .in('status', ['pending', 'paid', 'in_progress', 'done'])
+        .limit(1)
+        .maybeSingle();
+      if (!order?.id) {
+        return { status: 403, body: { error: 'Brak aktywnego zlecenia dla tego klienta.' } };
+      }
     }
     profileId = requestedTarget;
   }

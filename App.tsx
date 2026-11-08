@@ -9,12 +9,14 @@ import { MenuStatsPanel } from './components/MenuStatsPanel';
 import { SettingsPanel, type SettingsSection } from './components/SettingsPanel';
 import { KitchenWall } from './components/KitchenWall';
 import { MenuManager } from './components/MenuManager';
+import { MenuImportPanel } from './components/MenuImportPanel';
 import { HotelHubManager } from './components/HotelHubManager';
 import { RestaurantInfoManager } from './components/RestaurantInfoManager';
 import { PromotionsManager } from './components/PromotionsManager';
 import { AdminMenuOrdersPanel } from './components/AdminMenuOrdersPanel';
 import { AdminFlyerOrdersPanel } from './components/AdminFlyerOrdersPanel';
 import { AdminPremiumClientsPanel } from './components/AdminPremiumClientsPanel';
+import { DemoVenuesPanel, type DemoVenueSummary } from './components/DemoVenuesPanel';
 import { WaiterCallSettings } from './components/WaiterCallSettings';
 import { DishDetailPanel } from './components/DishDetailPanel';
 import { Auth } from './components/Auth';
@@ -36,6 +38,7 @@ import { requestMenuTranslations } from './services/aiService';
 import { shouldRequestMenuTranslation } from './utils/menuTranslations';
 import { notifyNewUserRegistration } from './utils/notifyNewUserRegistration';
 import { parsePublicMenuRoute } from './utils/publicMenuRoute';
+import { POST_AUTH_CENNIK, POST_AUTH_TARGET_KEY } from './utils/postAuthRedirect';
 import { parseVerifyRoute } from './utils/verifyRoute';
 import { parsePromoConfirmRoute } from './utils/promoConfirmRoute';
 import { parsePromoUnsubscribeRoute } from './utils/promoUnsubscribeRoute';
@@ -64,7 +67,8 @@ import {
   ChevronRight,
   Building2,
   ClipboardList,
-  Info
+  Info,
+  Store
 } from 'lucide-react';
 
 type AppTab =
@@ -78,6 +82,7 @@ type AppTab =
   | 'stats'
   | 'promotions'
   | 'orders'
+  | 'demos'
   | 'settings-qr'
   | 'settings-branding'
   | 'settings-google'
@@ -159,6 +164,7 @@ const App: React.FC = () => {
   const [startPromoBarVisible, setStartPromoBarVisible] = useState(false);
   /** Gdy admin/staff edytuje konto klienta (zlecenie menu lub Premium). */
   const [managingClient, setManagingClient] = useState<ManagingClientContext | null>(null);
+  const [importSignal, setImportSignal] = useState(0);
   const { t: tNav } = useTranslation('nav');
   const { t: tSidebar } = useTranslation('sidebar');
   const { t: tKitchen } = useTranslation('kitchen');
@@ -238,6 +244,42 @@ const App: React.FC = () => {
     loadedPublicMenuUserRef.current = menuUserId;
     void syncData();
   }, [session, hash, pathname]);
+
+  useEffect(() => {
+    if (!session?.user?.id || session.user.id === 'demo') return;
+    const route = parsePublicMenuRoute(window.location.pathname, window.location.hash);
+    if (route.userId) return;
+
+    const params = new URLSearchParams(window.location.search);
+    let fromStore = false;
+    try {
+      fromStore = localStorage.getItem(POST_AUTH_TARGET_KEY) === POST_AUTH_CENNIK;
+    } catch {
+      fromStore = false;
+    }
+    const fromQuery = params.get('next') === POST_AUTH_CENNIK;
+    if (!fromStore && !fromQuery) return;
+
+    try {
+      localStorage.removeItem(POST_AUTH_TARGET_KEY);
+    } catch {
+      /* ignore */
+    }
+    if (fromQuery) {
+      params.delete('next');
+      const search = params.toString();
+      window.history.replaceState(
+        {},
+        '',
+        `${window.location.pathname}${search ? `?${search}` : ''}${window.location.hash}`,
+      );
+      setSearch(search ? `?${search}` : '');
+    }
+    if (!window.location.hash.includes('#/cennik')) {
+      window.location.hash = '#/cennik';
+      setHash('#/cennik');
+    }
+  }, [session]);
 
   const syncData = async () => {
     // Nie ustawiamy isSyncing=true przy ponownych odświeżeniach (np. po token refresh),
@@ -477,6 +519,16 @@ const App: React.FC = () => {
       clientEmail: order.clientEmail,
       menuOrderId: order.id,
       menuOrderStatus: order.status,
+    });
+  };
+
+  const openDemoVenue = async (venue: DemoVenueSummary) => {
+    await openClientAccount({
+      clientUserId: venue.id,
+      clientName: venue.name,
+      clientEmail: venue.email,
+      menuOrderId: null,
+      menuOrderStatus: null,
     });
   };
 
@@ -881,6 +933,38 @@ const App: React.FC = () => {
           </div>
 
           <nav className="space-y-2">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('menu');
+                setImportSignal((value) => value + 1);
+                setIsSidebarOpen(false);
+              }}
+              className="w-full flex items-center gap-4 px-4 py-3 rounded-2xl text-sm font-black text-left text-amber-300 bg-amber-400/10 hover:bg-amber-400/20"
+            >
+              <span className="w-5 shrink-0 flex justify-center">
+                <BookOpen size={20} />
+              </span>
+              <span className="leading-tight">{tMenu('import.open')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('demos');
+                setIsSidebarOpen(false);
+                window.setTimeout(() => {
+                  document.getElementById('menu-demo-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }, 50);
+              }}
+              className={`w-full flex items-center gap-4 px-4 py-3 rounded-2xl text-sm font-black text-left ${
+                activeTab === 'demos' ? 'text-white bg-white/5' : 'text-zinc-200 hover:text-white'
+              }`}
+            >
+                <span className="w-5 shrink-0 flex justify-center">
+                  <Store size={20} />
+                </span>
+                <span className="leading-tight">{tNav('demos', { defaultValue: 'Menu demo' })}</span>
+              </button>
             {NAV_ITEM_DEFS.map((tab) => {
               const locked =
                 tab.id === 'hotel-hub'
@@ -1099,6 +1183,35 @@ const App: React.FC = () => {
         </header>
 
         <div className="p-6 md:p-10 max-w-5xl mx-auto min-h-0 w-full">
+          <div className="lg:hidden mb-6 space-y-3">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('demos');
+                window.setTimeout(() => {
+                  document.getElementById('menu-demo-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }, 50);
+              }}
+              className={`w-full rounded-3xl border px-5 py-4 text-left shadow-sm ${
+                activeTab === 'demos'
+                  ? 'border-slate-900 bg-slate-900 text-white'
+                  : 'border-slate-200 bg-white text-slate-900'
+              }`}
+            >
+              <span className="block text-lg font-black">{tNav('demos', { defaultValue: 'Menu demo' })}</span>
+              <span className={`mt-1 block text-sm ${activeTab === 'demos' ? 'text-slate-300' : 'text-slate-500'}`}>
+                Link i kod QR dla lokalu, zanim klient założy konto.
+              </span>
+            </button>
+            <MenuImportPanel
+              menuUserId={workingUserId}
+              existingCategories={[]}
+              defaultOpen
+              openSignal={importSignal}
+              onDishesAdded={(added) => setDishes((prev) => [...added, ...prev])}
+              onCategoriesSaved={() => {}}
+            />
+          </div>
           {activeTab === 'kuchnia' && (
             <div className="space-y-8">
               <h2 className="text-3xl font-black text-slate-900 tracking-tight italic">{tNav('kuchnia')}</h2>
@@ -1179,6 +1292,8 @@ const App: React.FC = () => {
                 onSelect={setSelectedDishId}
                 onUpdateMenuPrice={handleUpdateDishMenuPrice}
                 onUpdateCategory={handleUpdateDishCategory}
+                onDishesAdded={(added) => setDishes((prev) => [...added, ...prev])}
+                importSignal={importSignal}
                 menuUserId={workingUserId}
                 hotelHubAvailable={hasHotelHubAccess}
               />
@@ -1199,6 +1314,11 @@ const App: React.FC = () => {
                 </div>
               )}
             </>
+          )}
+          {activeTab === 'demos' && (
+            <div id="menu-demo-panel" className="scroll-mt-20">
+              <DemoVenuesPanel onOpen={(venue) => void openDemoVenue(venue)} />
+            </div>
           )}
           {activeTab === 'orders' && isPlatformStaff && (
             <>
