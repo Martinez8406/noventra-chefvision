@@ -110,7 +110,7 @@ export const DemoVenuesPanel: React.FC<Props> = ({ onOpen }) => {
         </h2>
         <p className="mt-2 text-sm text-slate-500 max-w-2xl">
           Złóż kartę lokalu zanim klient założy konto. Link i kod QR działają na telefonie bez logowania.
-          Właściciel przejmuje menu swoim e-mailem i przechodzi do istniejącego cennika Stripe.
+          Właściciel przejmuje menu swoim e-mailem i wchodzi na konto. Trial trwa 14 dni.
         </p>
       </div>
 

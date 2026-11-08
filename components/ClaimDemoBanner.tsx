@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { supabase } from '../services/supabaseService';
-import { claimLoginRedirectUrl, POST_AUTH_CENNIK, POST_AUTH_TARGET_KEY } from '../utils/postAuthRedirect';
+import { claimLoginRedirectUrl } from '../utils/postAuthRedirect';
 
 interface Props {
   userId: string;
@@ -29,11 +29,6 @@ export const ClaimDemoBanner: React.FC<Props> = ({ userId }) => {
       if (!response.ok) {
         throw new Error(typeof data.error === 'string' ? data.error : 'Nie udało się aktywować menu.');
       }
-      try {
-        localStorage.setItem(POST_AUTH_TARGET_KEY, POST_AUTH_CENNIK);
-      } catch {
-        /* przeglądarka może blokować pamięć — link w mailu i tak niesie ?next=cennik */
-      }
       if (supabase) {
         const { error: otpError } = await supabase.auth.signInWithOtp({
           email: email.trim(),
@@ -59,8 +54,7 @@ export const ClaimDemoBanner: React.FC<Props> = ({ userId }) => {
           <div className="space-y-1">
             <p className="font-black">Sprawdź skrzynkę</p>
             <p className="text-sm text-slate-300">
-              Wysłaliśmy link na {email}. Po kliknięciu przejdziesz do cennika i płatności Stripe.
-              Kupon Black Friday doliczy się sam przy zakupie, jeśli promocja trwa.
+              Wysłaliśmy link na {email}. Po kliknięciu wejdziesz na konto. Trial trwa 14 dni.
             </p>
           </div>
         ) : open ? (
@@ -83,7 +77,7 @@ export const ClaimDemoBanner: React.FC<Props> = ({ userId }) => {
                 className="flex-1 inline-flex items-center justify-center gap-2 rounded-2xl bg-amber-400 px-4 py-3 font-black text-slate-950 disabled:opacity-60"
               >
                 {busy && <Loader2 className="animate-spin" size={16} />}
-                Wyślij link i przejdź do płatności
+                Wyślij link
               </button>
               <button
                 type="button"
@@ -98,7 +92,7 @@ export const ClaimDemoBanner: React.FC<Props> = ({ userId }) => {
           <div className="flex flex-col sm:flex-row sm:items-center gap-3">
             <div className="min-w-0 flex-1">
               <p className="font-black">To menu jest przygotowane dla Twojego lokalu</p>
-              <p className="text-sm text-slate-300">Aktywuj je swoim e-mailem i przejdź do płatności.</p>
+              <p className="text-sm text-slate-300">Aktywuj je swoim e-mailem.</p>
             </div>
             <button
               type="button"

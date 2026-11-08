@@ -3,6 +3,7 @@ import { extractPdfText, menuTextIsUsable } from '../lib/menuImport/extractPdfTe
 import { fetchPdfFromUrl } from '../lib/menuImport/fetchPdf.js';
 import { handleImportMenu } from '../lib/menuImport/handleImportMenu.js';
 import { normalizeMenuDraft, normalizeMenuPrice } from '../lib/menuImport/normalize.js';
+import { MENU_EXTRACT_INSTRUCTIONS } from '../lib/menuImport/structure.js';
 
 let failed = 0;
 
@@ -87,6 +88,12 @@ check('keeps Polish dishes and maps allergens and prices', () => {
   assert.ok(draft.dishes[1].allergens.includes('Orzechy'));
   assert.match(draft.dishes[1].description, /sezam/i);
   assert.equal(normalizeMenuPrice('1 234'), '1234');
+});
+
+check('import keeps only the Polish card and drops other languages', () => {
+  assert.match(MENU_EXTRACT_INSTRUCTIONS, /wyłącznie polską wersję/i);
+  assert.match(MENU_EXTRACT_INSTRUCTIONS, /Obcą wersję odrzuć/);
+  assert.match(MENU_EXTRACT_INSTRUCTIONS, /Nie tłumacz go na polski/);
 });
 
 check('ignores a short PDF text layer', () => {
