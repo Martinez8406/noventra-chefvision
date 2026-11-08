@@ -158,7 +158,8 @@ export const PricingPage: React.FC<Props> = ({
 
         {blackFriday.active && (
           <div className="mb-8 mx-auto max-w-4xl rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-950">
-            <p className="font-black">{blackFriday.premiumLine}</p>
+            <p className="font-black">{blackFriday.startLine}</p>
+            <p className="mt-1 font-black">{blackFriday.premiumLine}</p>
             <p className="mt-1 font-black">{blackFriday.menuLine}</p>
             <p className="mt-1 font-black">{blackFriday.flyerLine}</p>
           </div>
@@ -167,13 +168,25 @@ export const PricingPage: React.FC<Props> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto items-stretch">
           <div className="flex flex-col rounded-[28px] border border-slate-200 bg-white p-6 sm:p-8 shadow-sm">
             <p className="text-4xl font-black text-slate-900 tracking-tight">
-              {yearly ? PRICES_PLN.startYear : PRICES_PLN.startMonth} zł
+              {!yearly && blackFriday.active && (
+                <span className="mr-2 text-2xl font-bold text-slate-400 line-through tabular-nums">
+                  {formatZlAmount(PRICES_PLN.startMonth)} zł
+                </span>
+              )}
+              {formatZlAmount(yearly ? PRICES_PLN.startYear : blackFriday.startMonthlyPln)} zł
               <span className="text-lg font-bold text-slate-500"> {yearly ? '/ rok' : '/ miesiąc'}</span>
             </p>
             {yearly ? (
               <p className="mt-2 text-sm font-semibold text-emerald-700">
                 2 miesiące gratis — płacisz za 10 miesięcy, korzystasz 12
               </p>
+            ) : blackFriday.active ? (
+              <>
+                <p className="mt-2 text-sm font-semibold text-emerald-700">{blackFriday.startLine}</p>
+                <p className="mt-1 text-sm text-slate-500">
+                  Rocznie {PRICES_PLN.startYear} zł — 2 miesiące gratis
+                </p>
+              </>
             ) : (
               <p className="mt-2 text-sm text-slate-500">
                 Rocznie {PRICES_PLN.startYear} zł — 2 miesiące gratis

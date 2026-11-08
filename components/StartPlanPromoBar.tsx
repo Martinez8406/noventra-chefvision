@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Sparkles, Wand2, X } from 'lucide-react';
+import { blackFridayPricingView, formatZlAmount } from '../lib/blackFriday.js';
+import { PRICES_PLN } from '../lib/pricingCatalog.js';
 import type { SubscriptionStatus } from '../types';
 
 const DISMISS_KEY = 'chefvision_start_promo_dismissed_at';
@@ -55,6 +57,7 @@ export const StartPlanPromoBar: React.FC<Props> = ({
   if (!visible) return null;
 
   const isTrial = subscriptionStatus === 'trial';
+  const blackFriday = blackFridayPricingView();
 
   return (
     <div
@@ -70,9 +73,15 @@ export const StartPlanPromoBar: React.FC<Props> = ({
             </div>
             <div className="min-w-0">
               <p className="text-sm font-black text-white leading-snug">
-                Plan Start — 49 zł/mies.
+                Plan Start — {formatZlAmount(blackFriday.startMonthlyPln)} zł/mies.
+                {blackFriday.active && blackFriday.startLine && (
+                  <>
+                    <span className="text-zinc-500 font-bold mx-1.5">·</span>
+                    <span className="text-emerald-300">{blackFriday.startLine}</span>
+                  </>
+                )}
                 <span className="text-zinc-500 font-bold mx-1.5">·</span>
-                <span className="text-emerald-300">490 zł rocznie, 2 miesiące gratis</span>
+                <span className="text-emerald-300">{PRICES_PLN.startYear} zł rocznie, 2 miesiące gratis</span>
               </p>
               <p className="text-xs text-zinc-400 mt-0.5 leading-relaxed">
                 {isTrial

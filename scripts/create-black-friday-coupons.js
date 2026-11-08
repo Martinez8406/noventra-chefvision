@@ -8,7 +8,8 @@
  *
  *   STRIPE_SECRET_KEY=sk_live_... node scripts/create-black-friday-coupons.js
  *
- * Wypisuje STRIPE_BF_PREMIUM_COUPON_ID, STRIPE_BF_MENU_COUPON_ID i STRIPE_BF_FLYER_COUPON_ID.
+ * Wypisuje STRIPE_BF_START_COUPON_ID, STRIPE_BF_PREMIUM_COUPON_ID,
+ * STRIPE_BF_MENU_COUPON_ID i STRIPE_BF_FLYER_COUPON_ID.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -85,20 +86,24 @@ async function ensureCoupon(spec) {
   return { id: created.id, action: 'CREATED' };
 }
 
+const start = await ensureCoupon(BF_COUPONS.start);
 const premium = await ensureCoupon(BF_COUPONS.premium);
 const menu = await ensureCoupon(BF_COUPONS.menu_service);
 const flyer = await ensureCoupon(BF_COUPONS.flyer_service);
 
 console.log(`stripe_mode=${mode}`);
+console.log(`STRIPE_BF_START_COUPON_ID=${start.id}`);
 console.log(`STRIPE_BF_PREMIUM_COUPON_ID=${premium.id}`);
 console.log(`STRIPE_BF_MENU_COUPON_ID=${menu.id}`);
 console.log(`STRIPE_BF_FLYER_COUPON_ID=${flyer.id}`);
 console.log(
   `RESULT ${JSON.stringify({
     mode,
+    startCouponId: start.id,
     premiumCouponId: premium.id,
     menuCouponId: menu.id,
     flyerCouponId: flyer.id,
+    startAction: start.action,
     premiumAction: premium.action,
     menuAction: menu.action,
     flyerAction: flyer.action,
