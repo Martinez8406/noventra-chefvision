@@ -202,22 +202,22 @@ check('quoted checkout amounts before, during, and after the window', () => {
     const flyer = quoteCheckout('flyer_service', at);
     assert.strictEqual(start.listPln, 49);
     assert.strictEqual(start.dueNowPln, 24.5);
-    assert.strictEqual(start.firstMonths, 3);
-    assert.strictEqual(start.firstMonthsPln, 24.5);
-    assert.strictEqual(start.thereafterPln, 49);
+    assert.strictEqual(start.forever, true);
+    assert.strictEqual(start.firstMonths, undefined);
+    assert.strictEqual(start.thereafterPln, 24.5);
     assert.strictEqual(start.coupon.percent_off, 50);
     assert.strictEqual(start.coupon.amount_off, undefined);
-    assert.strictEqual(start.coupon.duration, 'repeating');
-    assert.strictEqual(start.coupon.duration_in_months, 3);
+    assert.strictEqual(start.coupon.duration, 'forever');
+    assert.strictEqual(start.coupon.duration_in_months, undefined);
     assert.strictEqual(premium.listPln, 89);
     assert.strictEqual(premium.dueNowPln, 44.5);
-    assert.strictEqual(premium.firstMonths, 3);
-    assert.strictEqual(premium.firstMonthsPln, 44.5);
-    assert.strictEqual(premium.thereafterPln, 89);
+    assert.strictEqual(premium.forever, true);
+    assert.strictEqual(premium.firstMonths, undefined);
+    assert.strictEqual(premium.thereafterPln, 44.5);
     assert.strictEqual(premium.coupon.percent_off, 50);
     assert.strictEqual(premium.coupon.amount_off, undefined);
-    assert.strictEqual(premium.coupon.duration, 'repeating');
-    assert.strictEqual(premium.coupon.duration_in_months, 3);
+    assert.strictEqual(premium.coupon.duration, 'forever');
+    assert.strictEqual(premium.coupon.duration_in_months, undefined);
     assert.strictEqual(menu.listPln, 349);
     assert.strictEqual(menu.dueNowPln, 174.5);
     assert.strictEqual(menu.coupon.percent_off, 50);
@@ -239,8 +239,8 @@ check('quoted checkout amounts before, during, and after the window', () => {
 });
 
 check('pricing copy is shown only inside the window', () => {
-  assert.strictEqual(BF_START_COPY, 'Start: 24,50 zł/mies. przez 3 miesiące, potem 49 zł');
-  assert.strictEqual(BF_PREMIUM_COPY, 'Premium: 44,50 zł/mies. przez 3 miesiące, potem 89 zł');
+  assert.strictEqual(BF_START_COPY, 'Start: 24,50 zł/mies. na zawsze');
+  assert.strictEqual(BF_PREMIUM_COPY, 'Premium: 44,50 zł/mies. na zawsze');
   assert.strictEqual(BF_MENU_COPY, 'Wdrożenie menu: 174,50 zł zamiast 349 zł (do 30.11)');
   assert.strictEqual(BF_FLYER_COPY, 'Ulotka QR: 74,50 zł zamiast 149 zł (do 30.11)');
   assert.strictEqual(formatZlAmount(24.5), '24,50');
@@ -315,23 +315,30 @@ check('coupon matcher accepts only the 50% discount', () => {
     valid: true,
     percent_off: 50,
     amount_off: null,
-    duration: 'repeating',
-    duration_in_months: 3,
+    duration: 'forever',
+    duration_in_months: null,
   }, BF_COUPONS.start), true);
   assert.strictEqual(couponMatchesSpec({
     valid: true,
     percent_off: 50,
     amount_off: null,
     duration: 'repeating',
-    duration_in_months: 1,
+    duration_in_months: 3,
   }, BF_COUPONS.start), false);
+  assert.strictEqual(couponMatchesSpec({
+    valid: true,
+    percent_off: 50,
+    amount_off: null,
+    duration: 'forever',
+    duration_in_months: null,
+  }, BF_COUPONS.premium), true);
   assert.strictEqual(couponMatchesSpec({
     valid: true,
     percent_off: 50,
     amount_off: null,
     duration: 'repeating',
     duration_in_months: 3,
-  }, BF_COUPONS.premium), true);
+  }, BF_COUPONS.premium), false);
   assert.strictEqual(couponMatchesSpec({
     valid: true,
     amount_off: 4000,
@@ -388,15 +395,15 @@ await checkAsync('before 6.11 checkout charges 49 zł, 89 zł, 349 zł and 149 z
   }
 });
 
-await checkAsync('during the window checkout is 24,50 zł and 44,50 zł for 3 months, 174,50 zł menu and 74,50 zł flyer', async () => {
+await checkAsync('during the window checkout is 24,50 zł and 44,50 zł forever, 174,50 zł menu and 74,50 zł flyer', async () => {
   const start = await openCheckout('start', DURING, couponEnv);
   const startDue = duePlnFromSession(start);
   assert.strictEqual(start.mode, 'subscription');
   assert.strictEqual(start.line_items[0].price, 'price_start_49');
   assert.strictEqual(startDue.listGrosze, 4900);
   assert.strictEqual(startDue.duePln, 24.5);
-  assert.strictEqual(startDue.coupon.duration, 'repeating');
-  assert.strictEqual(startDue.coupon.duration_in_months, 3);
+  assert.strictEqual(startDue.coupon.duration, 'forever');
+  assert.strictEqual(startDue.coupon.duration_in_months, undefined);
   assert.strictEqual(startDue.coupon.percent_off, 50);
   assert.deepStrictEqual(start.discounts, [{ coupon: BF_COUPONS.start.id }]);
   assert.strictEqual(start.metadata.promotion, 'black_friday_2026');
@@ -410,8 +417,8 @@ await checkAsync('during the window checkout is 24,50 zł and 44,50 zł for 3 mo
   assert.strictEqual(premium.line_items[0].price, 'price_premium_89');
   assert.strictEqual(premiumDue.listGrosze, 8900);
   assert.strictEqual(premiumDue.duePln, 44.5);
-  assert.strictEqual(premiumDue.coupon.duration, 'repeating');
-  assert.strictEqual(premiumDue.coupon.duration_in_months, 3);
+  assert.strictEqual(premiumDue.coupon.duration, 'forever');
+  assert.strictEqual(premiumDue.coupon.duration_in_months, undefined);
   assert.strictEqual(premiumDue.coupon.percent_off, 50);
   assert.deepStrictEqual(premium.discounts, [{ coupon: BF_COUPONS.premium.id }]);
   assert.strictEqual(premium.metadata.promotion, 'black_friday_2026');
@@ -577,8 +584,11 @@ await checkAsync('pricing cards render Black Friday prices inside the window', a
   assert.match(during, /44,50 zł/);
   assert.match(during, /174,50 zł/);
   assert.match(during, /74,50 zł/);
-  assert.match(during, /Start: 24,50 zł\/mies\. przez 3 miesiące, potem 49 zł/);
-  assert.match(during, /przez 3 miesiące/);
+  assert.match(during, /Start: 24,50 zł\/mies\. na zawsze/);
+  assert.match(during, /Premium: 44,50 zł\/mies\. na zawsze/);
+  assert.doesNotMatch(during, /przez 3 miesiące/);
+  assert.doesNotMatch(during, /potem 49 zł/);
+  assert.doesNotMatch(during, /potem 89 zł/);
   assert.match(during, /Wdrożenie menu: 174,50 zł zamiast 349 zł/);
   assert.match(during, /Ulotka QR: 74,50 zł zamiast 149 zł/);
   assert.doesNotMatch(during, /płatności jednorazowe — nie zmieniają planu subskrypcji/);
@@ -592,6 +602,7 @@ await checkAsync('pricing cards render Black Friday prices inside the window', a
   assert.doesNotMatch(outside, /44,50 zł/);
   assert.doesNotMatch(outside, /174,50 zł/);
   assert.doesNotMatch(outside, /74,50 zł/);
+  assert.doesNotMatch(outside, /na zawsze/);
   assert.match(outside, /Wdrożenie menu \(349 zł\) oraz ulotka QR \(149 zł\) to płatności jednorazowe — nie zmieniają planu subskrypcji/);
   assert.doesNotMatch(outside, /line-through/);
 });
@@ -600,4 +611,4 @@ if (failed) {
   console.error(`\n${failed} test(s) failed`);
   process.exit(1);
 }
-console.log('\nBlack Friday checkout amounts: 49/89/349/149 outside, 24.50 and 44.50 for 3 months, 174.50 and 74.50 during, full price after.');
+console.log('\nBlack Friday checkout amounts: 49/89/349/149 outside, 24.50 and 44.50 forever, 174.50 and 74.50 during, full price after.');
