@@ -3,6 +3,7 @@ import { CheckCircle2, ClipboardList, Loader2, Play, ExternalLink, UserPlus } fr
 import type { MenuServiceOrder, MenuServiceStatus } from '../types';
 import { menuServiceDb, supabase } from '../services/supabaseService';
 import { buildPublicMenuUrl } from '../utils/publicMenuShare';
+import { currentAuthRedirectUrl } from '../lib/authRedirect.js';
 
 interface Props {
   onManageClient: (order: MenuServiceOrder) => void;
@@ -94,7 +95,7 @@ export const AdminMenuOrdersPanel: React.FC<Props> = ({ onManageClient }) => {
         body: JSON.stringify({
           email: email.trim(),
           restaurantName: restaurantName.trim() || undefined,
-          redirectTo: typeof window !== 'undefined' ? window.location.origin : undefined,
+          redirectTo: currentAuthRedirectUrl(),
         }),
       });
       const data = await response.json().catch(() => null);
