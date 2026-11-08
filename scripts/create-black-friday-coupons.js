@@ -1,7 +1,8 @@
 /**
  * Tworzy (albo odtwarza) kupony Black Friday 2026 −50%. Idempotentne po stałym id.
  * Nie zmienia istniejących cen ani produktów i nie usuwa starszych kuponów
- * (bf2026_premium_40pln_3mo, bf2026_menu_100pct_once).
+ * (bf2026_premium_40pln_3mo, bf2026_menu_100pct_once,
+ * bf2026_start_50pct_3mo, bf2026_premium_50pct_3mo).
  *
  * Domyślnie wymaga klucza live (sk_live_ / rk_live_). Klucz testowy odrzuca,
  * chyba że podasz --allow-test.
