@@ -141,6 +141,10 @@ async function openCheckout(plan, at, envExtra) {
       planType: plan,
       now: at,
     });
+    if (result.ok === false) {
+      assert.strictEqual(stripe.sessions.length, 0);
+      return result;
+    }
     assert.strictEqual(result.ok, true);
     assert.strictEqual(stripe.sessions.length, 1);
     return stripe.sessions[0];
@@ -188,8 +192,9 @@ check('quoted checkout amounts before, during, and after the window', () => {
     assert.strictEqual(premium.dueNowPln, 89);
     assert.strictEqual(premium.thereafterPln, 89);
     assert.strictEqual(premium.coupon, null);
-    assert.strictEqual(menu.dueNowPln, 349);
+    assert.strictEqual(menu.dueNowPln, 0);
     assert.strictEqual(menu.coupon, null);
+    assert.strictEqual(menu.includedWithPlan, true);
     const flyer = quoteCheckout('flyer_service', at);
     assert.strictEqual(flyer.dueNowPln, 149);
     assert.strictEqual(flyer.coupon, null);
@@ -219,9 +224,9 @@ check('quoted checkout amounts before, during, and after the window', () => {
     assert.strictEqual(premium.coupon.duration, 'forever');
     assert.strictEqual(premium.coupon.duration_in_months, undefined);
     assert.strictEqual(menu.listPln, 349);
-    assert.strictEqual(menu.dueNowPln, 174.5);
-    assert.strictEqual(menu.coupon.percent_off, 50);
-    assert.strictEqual(menu.coupon.duration, 'once');
+    assert.strictEqual(menu.dueNowPln, 0);
+    assert.strictEqual(menu.coupon, null);
+    assert.strictEqual(menu.includedWithPlan, true);
     assert.strictEqual(flyer.listPln, 149);
     assert.strictEqual(flyer.dueNowPln, 74.5);
     assert.strictEqual(flyer.coupon.percent_off, 50);
@@ -234,14 +239,14 @@ check('quoted checkout amounts before, during, and after the window', () => {
 
   assert.strictEqual(quoteCheckout('start', DURING, { couponConfigured: false }).dueNowPln, 49);
   assert.strictEqual(quoteCheckout('premium', DURING, { couponConfigured: false }).dueNowPln, 89);
-  assert.strictEqual(quoteCheckout('menu_service', DURING, { couponConfigured: false }).dueNowPln, 349);
+  assert.strictEqual(quoteCheckout('menu_service', DURING, { couponConfigured: false }).dueNowPln, 0);
   assert.strictEqual(quoteCheckout('flyer_service', DURING, { couponConfigured: false }).dueNowPln, 149);
 });
 
 check('pricing copy is shown only inside the window', () => {
   assert.strictEqual(BF_START_COPY, 'Start: 24,50 zł/mies. na zawsze');
   assert.strictEqual(BF_PREMIUM_COPY, 'Premium: 44,50 zł/mies. na zawsze');
-  assert.strictEqual(BF_MENU_COPY, 'Wdrożenie menu: 174,50 zł zamiast 349 zł (do 30.11)');
+  assert.strictEqual(BF_MENU_COPY, 'Przeniesienie karty gratis przy Start lub Premium (do odwołania)');
   assert.strictEqual(BF_FLYER_COPY, 'Ulotka QR: 74,50 zł zamiast 149 zł (do 30.11)');
   assert.strictEqual(formatZlAmount(24.5), '24,50');
   assert.strictEqual(formatZlAmount(44.5), '44,50');
@@ -261,12 +266,13 @@ check('pricing copy is shown only inside the window', () => {
     assert.strictEqual(view.active, false);
     assert.strictEqual(view.premiumMonthlyPln, 89);
     assert.strictEqual(view.startMonthlyPln, 49);
-    assert.strictEqual(view.menuPln, 349);
+    assert.strictEqual(view.menuPln, 0);
+    assert.strictEqual(view.menuLine, 'Przeniesienie karty gratis przy Start lub Premium (do odwołania)');
     assert.strictEqual(view.flyerPln, 149);
     assert.strictEqual(view.premiumYearPln, 790);
     assert.strictEqual(view.premiumLine, null);
     assert.strictEqual(view.startLine, null);
-    assert.strictEqual(view.menuLine, null);
+    assert.strictEqual(view.menuLine, 'Przeniesienie karty gratis przy Start lub Premium (do odwołania)');
     assert.strictEqual(view.flyerLine, null);
   }
 
@@ -274,7 +280,7 @@ check('pricing copy is shown only inside the window', () => {
   assert.strictEqual(view.active, true);
   assert.strictEqual(view.premiumMonthlyPln, 44.5);
   assert.strictEqual(view.startMonthlyPln, 24.5);
-  assert.strictEqual(view.menuPln, 174.5);
+  assert.strictEqual(view.menuPln, 0);
   assert.strictEqual(view.flyerPln, 74.5);
   assert.strictEqual(view.premiumYearPln, 790);
   assert.strictEqual(view.premiumLine, BF_PREMIUM_COPY);
@@ -301,9 +307,11 @@ check('pricing UI renders the Black Friday lines from the shared view', () => {
   assert.match(startBar, /blackFriday\.startMonthlyPln/);
   assert.match(page, /formatZlAmount/);
   assert.match(page, /line-through/);
+  assert.match(page, /MENU_GRATIS_COPY/);
+  assert.match(page, /purchasable=\{false\}/);
   assert.match(
     page,
-    /blackFriday\.active\s*\?\s*`\$\{blackFriday\.menuLine\}\. \$\{blackFriday\.flyerLine\}\.`\s*:\s*`Wdrożenie menu \(\$\{PRICES_PLN\.menuService\} zł\) oraz ulotka QR \(\$\{PRICES_PLN\.flyerService\} zł\) to płatności jednorazowe/,
+    /MENU_GRATIS_COPY\}\.\{' '\}\s*\{blackFriday\.active\s*\?\s*`\$\{blackFriday\.flyerLine\}\.`\s*:\s*`Ulotka QR \(\$\{PRICES_PLN\.flyerService\} zł\) to płatność jednorazowa/,
   );
   assert.match(modal, /blackFridayPricingView/);
   assert.match(modal, /blackFriday\.premiumLine/);
@@ -377,11 +385,10 @@ const couponEnv = {
   [BF_FLYER_COUPON_ENV]: BF_COUPONS.flyer_service.id,
 };
 
-await checkAsync('before 6.11 checkout charges 49 zł, 89 zł, 349 zł and 149 zł even if coupon ids exist', async () => {
+await checkAsync('before 6.11 checkout charges 49 zł, 89 zł and 149 zł even if coupon ids exist', async () => {
   for (const [plan, expected, list] of [
     ['start', 49, 4900],
     ['premium', 89, 8900],
-    ['menu_service', 349, 34900],
     ['flyer_service', 149, 14900],
   ]) {
     const params = await openCheckout(plan, BEFORE, couponEnv);
@@ -395,7 +402,7 @@ await checkAsync('before 6.11 checkout charges 49 zł, 89 zł, 349 zł and 149 z
   }
 });
 
-await checkAsync('during the window checkout is 24,50 zł and 44,50 zł forever, 174,50 zł menu and 74,50 zł flyer', async () => {
+await checkAsync('during the window checkout is 24,50 zł and 44,50 zł forever and 74,50 zł flyer, with no menu session', async () => {
   const start = await openCheckout('start', DURING, couponEnv);
   const startDue = duePlnFromSession(start);
   assert.strictEqual(start.mode, 'subscription');
@@ -409,6 +416,8 @@ await checkAsync('during the window checkout is 24,50 zł and 44,50 zł forever,
   assert.strictEqual(start.metadata.promotion, 'black_friday_2026');
   assert.strictEqual(start.subscription_data.metadata.promotion, undefined);
   assert.strictEqual(start.subscription_data.metadata.planType, 'start');
+  assert.strictEqual(start.subscription_data.trial_period_days, undefined);
+  assert.strictEqual(start.subscription_data.trial_end, undefined);
   assert.strictEqual(applyCouponGrosze(4900, startDue.coupon), 2450);
 
   const premium = await openCheckout('premium', DURING, couponEnv);
@@ -424,18 +433,14 @@ await checkAsync('during the window checkout is 24,50 zł and 44,50 zł forever,
   assert.strictEqual(premium.metadata.promotion, 'black_friday_2026');
   assert.strictEqual(premium.subscription_data.metadata.promotion, undefined);
   assert.strictEqual(premium.subscription_data.metadata.planType, 'premium');
+  assert.strictEqual(premium.subscription_data.trial_period_days, undefined);
+  assert.strictEqual(premium.subscription_data.trial_end, undefined);
   assert.strictEqual(applyCouponGrosze(8900, premiumDue.coupon), 4450);
 
   const menu = await openCheckout('menu_service', BLACK_FRIDAY_END, couponEnv);
-  const menuDue = duePlnFromSession(menu);
-  assert.strictEqual(menu.mode, 'payment');
-  assert.strictEqual(menu.line_items[0].price, 'price_menu_349');
-  assert.strictEqual(menuDue.listGrosze, 34900);
-  assert.strictEqual(menuDue.duePln, 174.5);
-  assert.strictEqual(menuDue.coupon.percent_off, 50);
-  assert.strictEqual(menuDue.coupon.duration, 'once');
-  assert.deepStrictEqual(menu.discounts, [{ coupon: BF_COUPONS.menu_service.id }]);
-  assert.strictEqual(applyCouponGrosze(34900, menuDue.coupon), 17450);
+  assert.strictEqual(menu.ok, false);
+  assert.strictEqual(menu.status, 409);
+  assert.strictEqual(menu.error, 'Przeniesienie karty gratis przy Start lub Premium (do odwołania)');
 
   const flyer = await openCheckout('flyer_service', DURING, couponEnv);
   const flyerDue = duePlnFromSession(flyer);
@@ -451,16 +456,16 @@ await checkAsync('during the window checkout is 24,50 zł and 44,50 zł forever,
   const atStart = await openCheckout('premium', BLACK_FRIDAY_START, couponEnv);
   assert.strictEqual(duePlnFromSession(atStart).duePln, 44.5);
   const lastMinute = await openCheckout('menu_service', LAST_MINUTE, couponEnv);
-  assert.strictEqual(duePlnFromSession(lastMinute).duePln, 174.5);
+  assert.strictEqual(lastMinute.ok, false);
+  assert.strictEqual(lastMinute.status, 409);
   const oldStart = await openCheckout('flyer_service', OLD_START, couponEnv);
   assert.strictEqual(duePlnFromSession(oldStart).duePln, 74.5);
 });
 
-await checkAsync('after 30.11 checkout is back to 49 zł, 89 zł, 349 zł and 149 zł', async () => {
+await checkAsync('after 30.11 checkout is back to 49 zł, 89 zł and 149 zł', async () => {
   for (const [plan, expected, list] of [
     ['start', 49, 4900],
     ['premium', 89, 8900],
-    ['menu_service', 349, 34900],
     ['flyer_service', 149, 14900],
   ]) {
     const params = await openCheckout(plan, AFTER, couponEnv);
@@ -507,8 +512,8 @@ await checkAsync('missing coupon env keeps full price during the window', async 
   assert.strictEqual(duePlnFromSession(premium).duePln, 89);
   assert.strictEqual(premium.discounts, undefined);
   const menu = await openCheckout('menu_service', DURING, null);
-  assert.strictEqual(duePlnFromSession(menu).duePln, 349);
-  assert.strictEqual(menu.discounts, undefined);
+  assert.strictEqual(menu.ok, false);
+  assert.strictEqual(menu.status, 409);
   const flyer = await openCheckout('flyer_service', DURING, {
     [BF_PREMIUM_COUPON_ENV]: BF_COUPONS.premium.id,
     [BF_MENU_COUPON_ENV]: BF_COUPONS.menu_service.id,
@@ -582,28 +587,31 @@ await checkAsync('pricing cards render Black Friday prices inside the window', a
   assert.match(during, /line-through[^>]*>\s*89 zł/);
   assert.match(during, /24,50 zł/);
   assert.match(during, /44,50 zł/);
-  assert.match(during, /174,50 zł/);
+  assert.doesNotMatch(during, /174,50 zł/);
   assert.match(during, /74,50 zł/);
   assert.match(during, /Start: 24,50 zł\/mies\. na zawsze/);
   assert.match(during, /Premium: 44,50 zł\/mies\. na zawsze/);
+  assert.match(during, /Przeniesienie karty gratis przy Start lub Premium \(do odwołania\)/);
   assert.doesNotMatch(during, /przez 3 miesiące/);
   assert.doesNotMatch(during, /potem 49 zł/);
   assert.doesNotMatch(during, /potem 89 zł/);
-  assert.match(during, /Wdrożenie menu: 174,50 zł zamiast 349 zł/);
+  assert.doesNotMatch(during, /Zlecam wdrożenie/);
   assert.match(during, /Ulotka QR: 74,50 zł zamiast 149 zł/);
   assert.doesNotMatch(during, /płatności jednorazowe — nie zmieniają planu subskrypcji/);
-  assert.match(during, /line-through[^>]*>\s*349 zł/);
+  assert.doesNotMatch(during, /line-through[^>]*>\s*349 zł/);
   assert.match(during, /line-through[^>]*>\s*149 zł/);
 
   const outside = await renderPricingPage(AFTER);
   assert.match(outside, />49 zł</);
   assert.match(outside, />89 zł</);
+  assert.match(outside, /Przeniesienie karty gratis przy Start lub Premium \(do odwołania\)/);
   assert.doesNotMatch(outside, /24,50 zł/);
   assert.doesNotMatch(outside, /44,50 zł/);
   assert.doesNotMatch(outside, /174,50 zł/);
   assert.doesNotMatch(outside, /74,50 zł/);
   assert.doesNotMatch(outside, /na zawsze/);
-  assert.match(outside, /Wdrożenie menu \(349 zł\) oraz ulotka QR \(149 zł\) to płatności jednorazowe — nie zmieniają planu subskrypcji/);
+  assert.doesNotMatch(outside, /Zlecam wdrożenie/);
+  assert.match(outside, /Ulotka QR \(149 zł\) to płatność jednorazowa — nie zmienia planu subskrypcji/);
   assert.doesNotMatch(outside, /line-through/);
 });
 
@@ -611,4 +619,4 @@ if (failed) {
   console.error(`\n${failed} test(s) failed`);
   process.exit(1);
 }
-console.log('\nBlack Friday checkout amounts: 49/89/349/149 outside, 24.50 and 44.50 forever, 174.50 and 74.50 during, full price after.');
+console.log('\nBlack Friday checkout amounts: 49/89/149 outside, 24.50 and 44.50 forever, 74.50 flyer during, menu included with the plan.');

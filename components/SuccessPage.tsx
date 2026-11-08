@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { CheckCircle, Loader2 } from 'lucide-react';
 import { BRAND_LOGO_SRC } from '../constants';
+import { MENU_GRATIS_COPY } from '../lib/pricingCatalog.js';
 import { confirmPremiumSession } from '../services/stripeService';
 import { authService } from '../services/supabaseService';
 
@@ -52,14 +53,14 @@ export const SuccessPage: React.FC<Props> = ({ onBack, onPremiumActivated }) => 
       : planType === 'tokens'
         ? 'Dziękujemy! Tokeny zostały dodane do konta.'
         : planType === 'start'
-          ? 'Dziękujemy! Plan Start jest aktywny.'
+          ? `Dziękujemy! Plan Start jest aktywny. ${MENU_GRATIS_COPY}.`
           : planType === 'start_annual'
-            ? 'Dziękujemy! Roczny plan Start jest aktywny. Ulotka QR jest w cenie.'
+            ? `Dziękujemy! Roczny plan Start jest aktywny. ${MENU_GRATIS_COPY}. Ulotka QR jest w cenie.`
           : planType === 'annual'
-            ? 'Dziękujemy! Roczny plan Premium jest aktywny. Wdrożenie menu i ulotka QR są w cenie.'
+            ? `Dziękujemy! Roczny plan Premium jest aktywny. ${MENU_GRATIS_COPY}. Ulotka QR jest w cenie.`
           : planType === 'founder_lifetime'
             ? 'Dziękujemy! Plan Founder Lifetime jest aktywny — bez miesięcznego abonamentu.'
-          : 'Dziękujemy! Twoje konto Premium jest aktywne.';
+          : `Dziękujemy! Twoje konto Premium jest aktywne. ${MENU_GRATIS_COPY}.`;
 
   if (confirming) {
     return (
