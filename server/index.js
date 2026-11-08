@@ -21,7 +21,7 @@ import {
   handleRedeemPromo,
 } from '../lib/promoHttp.js';
 import { handleStripeWebhook, readStripeWebhookBody } from '../lib/stripe/webhook.js';
-import { handleCreateCheckoutSession, handleGetLifetimeOffer } from '../api/create-checkout-session.js';
+import { handleCreateCheckoutSession } from '../api/create-checkout-session.js';
 import { createBillingPortalSession } from '../lib/stripe/createBillingPortalSession.js';
 import { getStripeClient } from '../lib/stripe/createCheckoutSession.js';
 
@@ -98,11 +98,6 @@ if (!process.env.STRIPE_MENU_SERVICE_PRICE_ID) {
 if (!process.env.STRIPE_FLYER_SERVICE_PRICE_ID) {
   console.warn('[SERVER] Brak STRIPE_FLYER_SERVICE_PRICE_ID — ulotka QR niedostępna w checkout.');
 }
-if (!process.env.STRIPE_LIFETIME_PRICE_ID_599 || !process.env.STRIPE_LIFETIME_PRICE_ID_799) {
-  console.warn(
-    '[SERVER] Brak STRIPE_LIFETIME_PRICE_ID_599 / STRIPE_LIFETIME_PRICE_ID_799 — oferta Founder Lifetime niedostępna w checkout.',
-  );
-}
 
 const BASE_URL = process.env.BASE_URL || 'http://localhost:3000';
 
@@ -116,14 +111,8 @@ app.post('/api/create-checkout-session', async (req, res) => {
   }
 });
 
-app.get('/api/lifetime-offer', async (_req, res) => {
-  try {
-    const { status, body } = await handleGetLifetimeOffer();
-    return res.status(status).json(body);
-  } catch (e) {
-    console.error('lifetime-offer:', e);
-    return res.status(500).json({ error: e.message || 'Nie udało się pobrać oferty Lifetime.' });
-  }
+app.get('/api/lifetime-offer', (_req, res) => {
+  return res.status(410).json({ error: 'Oferta niedostępna' });
 });
 
 app.post('/api/create-billing-portal-session', async (req, res) => {

@@ -3,8 +3,6 @@ import {
   createFreeImplementationOrder,
   isFreeImplementationPlan,
 } from '../lib/implementationOffer.js';
-import { getLifetimeOfferState, publicLifetimeOfferView } from '../lib/stripe/lifetimeOffer.js';
-import { getSupabaseAdmin } from '../lib/stripe/supabaseAdmin.js';
 
 export async function handleCreateCheckoutSession(req) {
   const { userId, successUrl, cancelUrl, planType } = req.body || {};
@@ -25,16 +23,6 @@ export async function handleCreateCheckoutSession(req) {
     return { status: result.status, body: { error: result.error } };
   }
   return { status: 200, body: { url: result.url } };
-}
-
-export async function handleGetLifetimeOffer() {
-  try {
-    const state = await getLifetimeOfferState(getSupabaseAdmin());
-    return { status: 200, body: publicLifetimeOfferView(state) };
-  } catch (e) {
-    console.error('[lifetime-offer]', e);
-    return { status: 500, body: { error: e.message || 'Nie udało się pobrać oferty Lifetime.' } };
-  }
 }
 
 export async function handleConfirmPremium(req) {
@@ -72,9 +60,10 @@ export default async function handler(req, res) {
   try {
     if (req.method === 'GET') {
       const sessionId = req.query?.session_id;
-      const { status, body } = sessionId
-        ? await handleConfirmPremium(req)
-        : await handleGetLifetimeOffer();
+      if (!sessionId) {
+        return res.status(410).json({ error: 'Oferta niedostępna' });
+      }
+      const { status, body } = await handleConfirmPremium(req);
       return res.status(status).json(body);
     }
 
