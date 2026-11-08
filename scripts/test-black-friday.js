@@ -296,7 +296,6 @@ check('pricing UI renders the Black Friday lines from the shared view', () => {
   assert.match(page, /blackFridayPricingView/);
   assert.match(page, /blackFriday\.startLine/);
   assert.match(page, /blackFriday\.premiumLine/);
-  assert.match(page, /blackFriday\.menuLine/);
   assert.match(page, /blackFriday\.startMonthlyPln/);
   assert.match(page, /blackFriday\.premiumMonthlyPln/);
   assert.match(page, /blackFriday\.menuPln/);
@@ -307,12 +306,10 @@ check('pricing UI renders the Black Friday lines from the shared view', () => {
   assert.match(startBar, /blackFriday\.startMonthlyPln/);
   assert.match(page, /formatZlAmount/);
   assert.match(page, /line-through/);
-  assert.match(page, /MENU_GRATIS_COPY/);
   assert.match(page, /purchasable=\{false\}/);
-  assert.match(
-    page,
-    /MENU_GRATIS_COPY\}\.\{' '\}\s*\{blackFriday\.active\s*\?\s*`\$\{blackFriday\.flyerLine\}\.`\s*:\s*`Ulotka QR \(\$\{PRICES_PLN\.flyerService\} zł\) to płatność jednorazowa/,
-  );
+  assert.match(page, /Bezpłatne przeniesienie do 30 pozycji/);
+  assert.match(page, /Zachowujesz promocyjną cenę przy każdym odnowieniu/);
+  assert.match(page, /Czy promocyjna cena zostanie ze mną na zawsze/);
   assert.match(modal, /blackFridayPricingView/);
   assert.match(modal, /blackFriday\.premiumLine/);
   assert.match(modal, /blackFriday\.premiumMonthlyPln/);
@@ -591,28 +588,32 @@ await checkAsync('pricing cards render Black Friday prices inside the window', a
   assert.match(during, /74,50 zł/);
   assert.match(during, /Start: 24,50 zł\/mies\. na zawsze/);
   assert.match(during, /Premium: 44,50 zł\/mies\. na zawsze/);
-  assert.match(during, /Przeniesienie karty gratis przy Start lub Premium \(do odwołania\)/);
+  assert.match(during, /Bezpłatne przeniesienie do 30 pozycji z istniejącej karty menu przy wyborze planu Start lub Premium \(do odwołania\)/);
+  assert.match(during, /Zachowujesz promocyjną cenę przy każdym odnowieniu, dopóki utrzymujesz aktywną subskrypcję/);
+  assert.match(during, /Czy promocyjna cena zostanie ze mną na zawsze/);
   assert.doesNotMatch(during, /przez 3 miesiące/);
   assert.doesNotMatch(during, /potem 49 zł/);
   assert.doesNotMatch(during, /potem 89 zł/);
   assert.doesNotMatch(during, /Zlecam wdrożenie/);
   assert.match(during, /Ulotka QR: 74,50 zł zamiast 149 zł/);
   assert.doesNotMatch(during, /płatności jednorazowe — nie zmieniają planu subskrypcji/);
-  assert.doesNotMatch(during, /line-through[^>]*>\s*349 zł/);
+  assert.match(during, /line-through[^>]*>\s*349 zł/);
   assert.match(during, /line-through[^>]*>\s*149 zł/);
 
   const outside = await renderPricingPage(AFTER);
   assert.match(outside, />49 zł</);
   assert.match(outside, />89 zł</);
-  assert.match(outside, /Przeniesienie karty gratis przy Start lub Premium \(do odwołania\)/);
+  assert.match(outside, /Bezpłatne przeniesienie do 30 pozycji z istniejącej karty menu przy wyborze planu Start lub Premium \(do odwołania\)/);
+  assert.doesNotMatch(outside, /Zachowujesz promocyjną cenę przy każdym odnowieniu/);
   assert.doesNotMatch(outside, /24,50 zł/);
   assert.doesNotMatch(outside, /44,50 zł/);
   assert.doesNotMatch(outside, /174,50 zł/);
   assert.doesNotMatch(outside, /74,50 zł/);
-  assert.doesNotMatch(outside, /na zawsze/);
+  assert.doesNotMatch(outside, /24,50 zł\/mies\. na zawsze/);
   assert.doesNotMatch(outside, /Zlecam wdrożenie/);
   assert.match(outside, /Ulotka QR \(149 zł\) to płatność jednorazowa — nie zmienia planu subskrypcji/);
-  assert.doesNotMatch(outside, /line-through/);
+  assert.match(outside, /line-through[^>]*>\s*349 zł/);
+  assert.doesNotMatch(outside, /line-through[^>]*>\s*89 zł/);
 });
 
 if (failed) {

@@ -7,7 +7,6 @@ import {
   PREMIUM_YEAR_LIST_PLN,
   PREMIUM_YEAR_SAVINGS_PLN,
   PRICES_PLN,
-  MENU_GRATIS_COPY,
   START_YEAR_LIST_PLN,
   START_YEAR_SAVINGS_PLN,
 } from '../lib/pricingCatalog.js';
@@ -50,7 +49,39 @@ const PREMIUM_FEATURES = [
   'Poproś kelnera / poproś o rachunek',
   'Ranking popularności dań',
   '50 tokenów AI miesięcznie',
-  'Pomoc we wdrożeniu',
+  'Wsparcie e-mail/SMS: pierwsza odpowiedź w ciągu 24 godzin w dni robocze.',
+  'Do 2 drobnych aktualizacji menu miesięcznie wykonanych przez zespół ChefVision.',
+] as const;
+
+const PROMO_RENEWAL_COPY =
+  'Zachowujesz promocyjną cenę przy każdym odnowieniu, dopóki utrzymujesz aktywną subskrypcję.';
+
+const MENU_TRANSFER_NOTE =
+  'Bezpłatne przeniesienie do 30 pozycji z istniejącej karty menu przy wyborze planu Start lub Premium (do odwołania).';
+
+const MENU_TRANSFER_EXTRA = 'Większe menu lub dodatkowe prace wyceniamy indywidualnie.';
+
+const PRICING_FAQ = [
+  {
+    q: 'Czy promocyjna cena zostanie ze mną na zawsze?',
+    a: 'Tak. Jeśli opłacisz subskrypcję Start lub Premium do 30 listopada 2026, zachowasz tę cenę przy kolejnych odnowieniach, dopóki subskrypcja pozostaje aktywna. Po anulowaniu i ponownym zakupie obowiązuje aktualny cennik.',
+  },
+  {
+    q: 'Czy po zakończeniu Black Friday moja cena wzrośnie?',
+    a: 'Nie, jeśli opłacisz subskrypcję do 30 listopada 2026 i subskrypcja pozostanie aktywna. Cena promocyjna obowiązuje przy kolejnych odnowieniach.',
+  },
+  {
+    q: 'Co się stanie, jeśli anuluję subskrypcję?',
+    a: 'Cena promocyjna tej subskrypcji przepada. Ponowny zakup jest według cennika obowiązującego w dniu zakupu.',
+  },
+  {
+    q: 'Ile pozycji obejmuje bezpłatne przeniesienie karty?',
+    a: 'Do 30 pozycji z istniejącej karty, przy planie Start lub Premium, do odwołania. Obejmuje utworzenie kategorii, wprowadzenie nazw, opisów i cen na podstawie materiałów klienta, dodanie zdjęć dostarczonych przez klienta oraz przygotowanie działającego linku i kodu QR. Nie obejmuje sesji zdjęciowej ani nielimitowanego tworzenia treści. Większe menu lub dodatkowe prace wyceniamy indywidualnie.',
+  },
+  {
+    q: 'Co obejmują aktualizacje menu w Premium?',
+    a: 'Do 2 drobnych aktualizacji miesięcznie wykonanych przez zespół ChefVision. Jedna aktualizacja to maksymalnie 5 istniejących pozycji (ceny, opisy, zdjęcia) w jednym zgłoszeniu. Niewykorzystane aktualizacje nie przechodzą na kolejny miesiąc. Właściciel może edytować menu bez limitu w panelu ChefVision.',
+  },
 ] as const;
 
 const TOKEN_PACK_FEATURES = [
@@ -59,11 +90,7 @@ const TOKEN_PACK_FEATURES = [
   'Idealne na zmianę karty sezonowej',
 ] as const;
 
-const MENU_SERVICE_FEATURES = [
-  'Zespół ChefVision buduje Twoje menu cyfrowe',
-  'Zdjęcia, opisy, kategorie i ceny',
-  'Gotowe publiczne menu z linkiem i QR',
-] as const;
+const MENU_SERVICE_FEATURES = [] as const;
 
 const FLYER_FEATURES = [
   'Spersonalizowana ulotka QR do druku (PDF, A5)',
@@ -161,7 +188,7 @@ export const PricingPage: React.FC<Props> = ({
           <div className="mb-8 mx-auto max-w-4xl rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-950">
             <p className="font-black">{blackFriday.startLine}</p>
             <p className="mt-1 font-black">{blackFriday.premiumLine}</p>
-            <p className="mt-1 font-black">{blackFriday.menuLine}</p>
+            <p className="mt-1 font-black">{MENU_TRANSFER_NOTE}</p>
             <p className="mt-1 font-black">{blackFriday.flyerLine}</p>
           </div>
         )}
@@ -184,6 +211,7 @@ export const PricingPage: React.FC<Props> = ({
             ) : blackFriday.active ? (
               <>
                 <p className="mt-2 text-sm font-semibold text-emerald-700">{blackFriday.startLine}</p>
+                <p className="mt-1 text-sm text-slate-600">{PROMO_RENEWAL_COPY}</p>
                 <p className="mt-1 text-sm text-slate-500">
                   Rocznie {PRICES_PLN.startYear} zł — 2 miesiące gratis
                 </p>
@@ -204,7 +232,7 @@ export const PricingPage: React.FC<Props> = ({
                 </p>
                 <p className="font-black text-slate-900">Plan roczny: {PRICES_PLN.startYear} zł / rok</p>
                 <p className="font-semibold text-emerald-700">Oszczędzasz {START_YEAR_SAVINGS_PLN} zł</p>
-                <p className="mt-2 text-slate-600">{MENU_GRATIS_COPY}. Ulotka QR w cenie.</p>
+                <p className="mt-2 text-slate-600">{MENU_TRANSFER_NOTE} Ulotka QR w cenie.</p>
               </div>
             )}
             <ul className="mt-6 space-y-2.5 flex-1">
@@ -252,6 +280,7 @@ export const PricingPage: React.FC<Props> = ({
             ) : blackFriday.active ? (
               <>
                 <p className="mt-2 text-sm font-semibold text-emerald-700">{blackFriday.premiumLine}</p>
+                <p className="mt-1 text-sm text-slate-600">{PROMO_RENEWAL_COPY}</p>
                 <p className="mt-1 text-sm text-slate-500">
                   Rocznie {PRICES_PLN.premiumYear} zł — {PREMIUM_YEAR_DISCOUNT_PERCENT}% taniej
                 </p>
@@ -274,7 +303,7 @@ export const PricingPage: React.FC<Props> = ({
                 <p className="font-semibold text-emerald-700">
                   Oszczędzasz {PREMIUM_YEAR_SAVINGS_PLN} zł · {PREMIUM_YEAR_DISCOUNT_PERCENT}% taniej
                 </p>
-                <p className="mt-2 text-slate-600">{MENU_GRATIS_COPY}. Ulotka QR w cenie.</p>
+                <p className="mt-2 text-slate-600">{MENU_TRANSFER_NOTE} Ulotka QR w cenie.</p>
               </div>
             )}
             <p className="mt-5 text-sm font-black text-slate-900">Wszystko ze Start +</p>
@@ -308,7 +337,9 @@ export const PricingPage: React.FC<Props> = ({
           <ServiceCard
             title="Przeniesienie karty"
             price={blackFriday.menuPln}
-            note={blackFriday.menuLine}
+            compareAt={PRICES_PLN.menuService}
+            note={MENU_TRANSFER_NOTE}
+            detail={MENU_TRANSFER_EXTRA}
             noteClassName="font-semibold text-emerald-700"
             features={MENU_SERVICE_FEATURES}
             active={menuActive}
@@ -316,7 +347,7 @@ export const PricingPage: React.FC<Props> = ({
             busy={false}
             disabled
             purchasable={false}
-            idleLabel="Zlecam wdrożenie"
+            idleLabel="Przeniesienie karty"
             onBuy={() => {}}
           />
           <ServiceCard
@@ -389,10 +420,27 @@ export const PricingPage: React.FC<Props> = ({
           <p className="mt-8 text-center text-sm font-medium text-red-600">{error}</p>
         )}
 
+        <section className="mt-10 max-w-4xl mx-auto" aria-labelledby="pricing-faq-title">
+          <h2 id="pricing-faq-title" className="text-2xl font-black text-slate-900">
+            Pytania
+          </h2>
+          <div className="mt-4 space-y-3">
+            {PRICING_FAQ.map((item) => (
+              <details
+                key={item.q}
+                className="rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm"
+              >
+                <summary className="cursor-pointer text-sm font-black text-slate-900">{item.q}</summary>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">{item.a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+
         <p className="mt-10 text-center text-[11px] text-slate-400 leading-relaxed max-w-2xl mx-auto">
           Tokeny subskrypcyjne resetują się 1. dnia każdego miesiąca i nie przechodzą na kolejny okres.
           Tokeny z paczki są bezterminowe.{' '}
-          {MENU_GRATIS_COPY}.{' '}
+          {MENU_TRANSFER_NOTE}{' '}
           {blackFriday.active
             ? `${blackFriday.flyerLine}.`
             : `Ulotka QR (${PRICES_PLN.flyerService} zł) to płatność jednorazowa — nie zmienia planu subskrypcji.`}
