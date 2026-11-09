@@ -2,6 +2,8 @@
   "language": "Language",
   "defaultRestaurantName": "Your restaurant",
   "logout": "Sign out",
+  "hideAccount": "Hide panel",
+  "showAccount": "Show panel",
   "freePlan": {
     "badge": "Free plan",
     "title": "Unlock ChefVision's full potential",

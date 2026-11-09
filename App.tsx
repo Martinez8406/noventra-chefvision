@@ -64,6 +64,7 @@ import {
   Lock,
   Settings,
   ChevronDown,
+  ChevronUp,
   ChevronRight,
   Building2,
   ClipboardList,
@@ -165,6 +166,13 @@ const App: React.FC = () => {
   /** Gdy admin/staff edytuje konto klienta (zlecenie menu lub Premium). */
   const [managingClient, setManagingClient] = useState<ManagingClientContext | null>(null);
   const [importSignal, setImportSignal] = useState(0);
+  const [accountPanelOpen, setAccountPanelOpen] = useState(() => {
+    try {
+      return localStorage.getItem('chefvision-account-panel') !== 'hidden';
+    } catch {
+      return true;
+    }
+  });
   const { t: tNav } = useTranslation('nav');
   const { t: tSidebar } = useTranslation('sidebar');
   const { t: tKitchen } = useTranslation('kitchen');
@@ -1068,7 +1076,44 @@ const App: React.FC = () => {
           </nav>
         </div>
 
-        <div className="flex-shrink-0 p-6 lg:p-8 border-t border-white/10 space-y-4 bg-[#121212]">
+        <div className={`flex-shrink-0 border-t border-white/10 bg-[#121212] ${accountPanelOpen ? 'p-6 lg:p-8 space-y-4' : 'p-3 space-y-2'}`}>
+          <button
+            type="button"
+            onClick={() => {
+              setAccountPanelOpen((open) => {
+                const next = !open;
+                try {
+                  localStorage.setItem('chefvision-account-panel', next ? 'open' : 'hidden');
+                } catch {
+                  /* ignore */
+                }
+                return next;
+              });
+            }}
+            aria-expanded={accountPanelOpen}
+            className="w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-zinc-400 hover:text-white hover:bg-white/5"
+          >
+            <span>{accountPanelOpen ? tSidebar('hideAccount') : tSidebar('showAccount')}</span>
+            {accountPanelOpen ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
+          </button>
+          {!accountPanelOpen && (
+            <div className="flex items-center gap-2 px-1">
+              <p className="min-w-0 flex-1 truncate text-xs font-bold text-white">
+                {currentUser?.name || tSidebar('defaultRestaurantName')}
+              </p>
+              <button
+                type="button"
+                onClick={() => { authService.signOut(); setSession(null); }}
+                className="shrink-0 p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-white/10"
+                title={tSidebar('logout')}
+                aria-label={tSidebar('logout')}
+              >
+                <LogOut size={16} />
+              </button>
+            </div>
+          )}
+          {accountPanelOpen && (
+          <>
           <div className="flex items-center gap-3 text-white">
             <div className="w-11 h-11 bg-[#1a1a1a] rounded-xl flex items-center justify-center text-zinc-400 border border-white/10 shrink-0">
               <UserIcon size={22} />
@@ -1140,6 +1185,8 @@ const App: React.FC = () => {
           >
             <LogOut size={16} /> {tSidebar('logout')}
           </button>
+          </>
+          )}
         </div>
       </aside>
 

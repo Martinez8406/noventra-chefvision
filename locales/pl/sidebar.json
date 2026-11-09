@@ -2,6 +2,8 @@
   "language": "Język",
   "defaultRestaurantName": "Twoja Restauracja",
   "logout": "Wyloguj",
+  "hideAccount": "Schowaj panel",
+  "showAccount": "Pokaż panel",
   "freePlan": {
     "badge": "Plan darmowy",
     "title": "Odblokuj pełny potencjał ChefVision",
