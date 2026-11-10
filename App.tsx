@@ -46,6 +46,12 @@ import { VerifyApp } from './components/VerifyApp';
 import { PromoConfirmPage } from './components/PromoConfirmPage';
 import { PromoUnsubscribePage } from './components/PromoUnsubscribePage';
 import { createCheckoutSession, confirmPremiumSession } from './services/stripeService';
+import {
+  clearStoredClientEdit,
+  readStoredClientEdit,
+  writeStoredClientEdit,
+  type ClientEditTab,
+} from './utils/clientEditSession';
 import { 
   LayoutDashboard, 
   BookOpen, 
@@ -72,25 +78,7 @@ import {
   Store
 } from 'lucide-react';
 
-type AppTab =
-  | 'kuchnia'
-  | 'studio'
-  | 'themes'
-  | 'backdrops'
-  | 'menu'
-  | 'hotel-hub'
-  | 'restaurant-info'
-  | 'stats'
-  | 'promotions'
-  | 'orders'
-  | 'demos'
-  | 'settings-qr'
-  | 'settings-branding'
-  | 'settings-google'
-  | 'settings-feedback'
-  | 'settings-waiter'
-  | 'settings-promo'
-  | 'settings-subscription';
+type AppTab = ClientEditTab;
 
 const SETTINGS_SUB_NAV: { id: AppTab; labelKey: string }[] = [
   { id: 'settings-qr', labelKey: 'settingsQr' },
@@ -163,8 +151,12 @@ const App: React.FC = () => {
   const [publicMenuLoading, setPublicMenuLoading] = useState(false);
   const loadedPublicMenuUserRef = useRef<string | null>(null);
   const [startPromoBarVisible, setStartPromoBarVisible] = useState(false);
-  /** Gdy admin/staff edytuje konto klienta (zlecenie menu lub Premium). */
+  /** Gdy admin/staff edytuje konto klienta (zlecenie menu, demo lub Premium). */
   const [managingClient, setManagingClient] = useState<ManagingClientContext | null>(null);
+  const managingClientRef = useRef<ManagingClientContext | null>(null);
+  managingClientRef.current = managingClient;
+  /** Ostatnie menu, które wolno wpisać w stan — starszy odczyt nie nadpisuje nowszego. */
+  const menuLoadOwnerRef = useRef<string | null>(null);
   const [importSignal, setImportSignal] = useState(0);
   const [accountPanelOpen, setAccountPanelOpen] = useState(() => {
     try {
@@ -197,8 +189,14 @@ const App: React.FC = () => {
 
     if (supabase) {
       // Listen first so we catch the PKCE code-exchange session right away.
-      const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      const { data } =       supabase.auth.onAuthStateChange((event, session) => {
         markInitialised(session);
+        if (event === 'SIGNED_OUT') {
+          managingClientRef.current = null;
+          menuLoadOwnerRef.current = null;
+          clearStoredClientEdit();
+          setManagingClient(null);
+        }
         if (event === 'SIGNED_IN' && session) {
           void notifyNewUserRegistration(session);
         }
@@ -289,6 +287,13 @@ const App: React.FC = () => {
     }
   }, [session]);
 
+  useEffect(() => {
+    if (!managingClient) return;
+    const role = currentUser?.platformRole;
+    if (role !== 'admin' && role !== 'staff') return;
+    writeStoredClientEdit(managingClient, activeTab);
+  }, [managingClient, activeTab, currentUser?.platformRole]);
+
   const syncData = async () => {
     // Nie ustawiamy isSyncing=true przy ponownych odświeżeniach (np. po token refresh),
     // żeby nie odmontowywać ChefsStudio i nie resetować stanu formularza.
@@ -308,8 +313,11 @@ const App: React.FC = () => {
       if (publicMenuUserId) {
         loadingPublicMenu = true;
         setPublicMenuLoading(true);
+        const publicOwnerKey = `public:${publicMenuUserId}`;
+        menuLoadOwnerRef.current = publicOwnerKey;
         setDishes([]);
         const ownerProfile = await authService.getProfileById(publicMenuUserId);
+        if (menuLoadOwnerRef.current !== publicOwnerKey) return;
         if (ownerProfile) {
           setPublicHasWatermark(ownerProfile.subscriptionStatus === 'free_limited');
         } else {
@@ -317,11 +325,18 @@ const App: React.FC = () => {
           setPublicHasWatermark(true);
         }
         const data = await db.getDishesForPublicMenu(publicMenuUserId);
+        if (menuLoadOwnerRef.current !== publicOwnerKey) return;
         setDishes(data);
         setSavedBackdrops([]);
       } else {
         setPublicMenuLoading(false);
         if (session?.user?.id === 'demo') {
+          if (managingClientRef.current) {
+            managingClientRef.current = null;
+            setManagingClient(null);
+          }
+          clearStoredClientEdit();
+          menuLoadOwnerRef.current = 'local-chef';
           const demoProfile: UserProfile = {
             id: 'local-chef',
             name: 'Restauracja Testowa',
@@ -332,6 +347,7 @@ const App: React.FC = () => {
           };
           setCurrentUser(demoProfile);
           const data = await db.getDishes('local-chef');
+          if (menuLoadOwnerRef.current !== 'local-chef') return;
           setDishes(data);
           try {
             setSavedBackdrops(await db.getBackdrops('local-chef'));
@@ -352,11 +368,29 @@ const App: React.FC = () => {
             };
           }
           setCurrentUser(profile);
-          const restaurantId = profile ? profile.id : 'local-chef';
-          const data = await db.getDishes(restaurantId);
+          const staff =
+            profile?.platformRole === 'admin' || profile?.platformRole === 'staff';
+          if (!staff) {
+            clearStoredClientEdit();
+          } else if (!managingClientRef.current) {
+            const stored = readStoredClientEdit();
+            if (stored) {
+              managingClientRef.current = stored.client;
+              setManagingClient(stored.client);
+              if (stored.tab) {
+                setActiveTab(stored.tab);
+                if (isSettingsTab(stored.tab)) setSettingsExpanded(true);
+              }
+            }
+          }
+          const ownRestaurantId = profile ? profile.id : 'local-chef';
+          const menuRestaurantId = managingClientRef.current?.clientUserId || ownRestaurantId;
+          menuLoadOwnerRef.current = menuRestaurantId;
+          const data = await db.getDishes(menuRestaurantId);
+          if (menuLoadOwnerRef.current !== menuRestaurantId) return;
           setDishes(data);
           try {
-            setSavedBackdrops(await db.getBackdrops(restaurantId));
+            setSavedBackdrops(await db.getBackdrops(ownRestaurantId));
           } catch (e) {
             console.warn('Tła: nie zsynchronizowano (dodaj tabelę user_backdrops w Supabase — plik supabase/user_backdrops.sql):', e);
             setSavedBackdrops([]);
@@ -509,15 +543,30 @@ const App: React.FC = () => {
   };
 
   const exitClientManageMode = async () => {
+    const ownId = currentUser?.id ?? null;
+    managingClientRef.current = null;
+    menuLoadOwnerRef.current = ownId;
+    clearStoredClientEdit();
     setManagingClient(null);
     setSelectedDishId(null);
-    if (!currentUser) return;
+    if (!ownId) return;
     setIsSyncing(true);
     try {
-      setDishes(await db.getDishes(currentUser.id));
+      const ownDishes = await db.getDishes(ownId);
+      if (menuLoadOwnerRef.current !== ownId) return;
+      setDishes(ownDishes);
     } finally {
       setIsSyncing(false);
     }
+  };
+
+  const handleSignOut = () => {
+    managingClientRef.current = null;
+    menuLoadOwnerRef.current = null;
+    clearStoredClientEdit();
+    setManagingClient(null);
+    authService.signOut();
+    setSession(null);
   };
 
   const enterClientManageMode = async (order: MenuServiceOrder) => {
@@ -551,25 +600,37 @@ const App: React.FC = () => {
   };
 
   const openClientAccount = async (ctx: ManagingClientContext) => {
+    managingClientRef.current = ctx;
+    writeStoredClientEdit(ctx, 'menu');
     setManagingClient(ctx);
     setSelectedDishId(null);
     setActiveTab('menu');
     setIsSidebarOpen(false);
     setIsSyncing(true);
     try {
+      let active = ctx;
       if (ctx.menuOrderId && (ctx.menuOrderStatus === 'paid' || ctx.menuOrderStatus === 'pending')) {
         await menuServiceDb.updateOrderStatus(ctx.menuOrderId, 'in_progress');
-        setManagingClient({ ...ctx, menuOrderStatus: 'in_progress' });
+        active = { ...ctx, menuOrderStatus: 'in_progress' };
+        managingClientRef.current = active;
+        writeStoredClientEdit(active, 'menu');
+        setManagingClient(active);
       }
       try {
-        setDishes(await db.getDishes(ctx.clientUserId));
+        menuLoadOwnerRef.current = active.clientUserId;
+        const clientDishes = await db.getDishes(active.clientUserId);
+        if (menuLoadOwnerRef.current !== active.clientUserId) return;
+        setDishes(clientDishes);
       } catch (dishErr) {
+        if (menuLoadOwnerRef.current !== active.clientUserId) return;
         console.warn('Menu klienta niedostępne (brak zlecenia / RLS):', dishErr);
         setDishes([]);
       }
     } catch (e) {
       console.error('Nie udało się otworzyć konta klienta:', e);
       alert('Nie udało się otworzyć konta klienta. Sprawdź migrację SQL (admin_staff_profiles_access.sql).');
+      managingClientRef.current = null;
+      clearStoredClientEdit();
       setManagingClient(null);
     } finally {
       setIsSyncing(false);
@@ -1103,7 +1164,7 @@ const App: React.FC = () => {
               </p>
               <button
                 type="button"
-                onClick={() => { authService.signOut(); setSession(null); }}
+                onClick={handleSignOut}
                 className="shrink-0 p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-white/10"
                 title={tSidebar('logout')}
                 aria-label={tSidebar('logout')}
@@ -1180,7 +1241,7 @@ const App: React.FC = () => {
           )}
           <AppLanguageSwitcher />
           <button
-            onClick={() => { authService.signOut(); setSession(null); }}
+            onClick={handleSignOut}
             className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-2xl text-xs font-black uppercase tracking-widest bg-white/10 text-white border border-white/10 hover:bg-red-500 hover:border-red-500 hover:text-white transition-colors"
           >
             <LogOut size={16} /> {tSidebar('logout')}
@@ -1193,13 +1254,18 @@ const App: React.FC = () => {
       <main className={`flex-1 overflow-y-auto ${startPromoBarVisible ? 'pb-28 sm:pb-24' : ''}`}>
         {managingClient && (
           <div className="sticky top-0 z-[85] bg-slate-900 text-white px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm font-bold">
-              Edytujesz menu klienta:{' '}
-              <span className="text-emerald-300">{managingClient.clientName}</span>
-              {managingClient.clientEmail ? (
-                <span className="text-white/60 font-medium"> · {managingClient.clientEmail}</span>
-              ) : null}
-            </p>
+            <div className="min-w-0">
+              <p className="text-sm font-bold">
+                Edytujesz menu klienta:{' '}
+                <span className="text-emerald-300">{managingClient.clientName}</span>
+                {managingClient.clientEmail ? (
+                  <span className="text-white/60 font-medium"> · {managingClient.clientEmail}</span>
+                ) : null}
+              </p>
+              <p className="mt-1 text-[11px] font-medium text-white/60">
+                Odświeżenie tej karty zostawia edycję tego lokalu. Bez tego paska edytujesz własne menu.
+              </p>
+            </div>
             <button
               type="button"
               onClick={() => void exitClientManageMode()}
@@ -1220,7 +1286,7 @@ const App: React.FC = () => {
           </div>
           <button
             type="button"
-            onClick={() => { authService.signOut(); setSession(null); }}
+            onClick={handleSignOut}
             className="p-2 text-slate-500 hover:text-red-600"
             title={tSidebar('logout')}
             aria-label={tSidebar('logout')}
@@ -1463,7 +1529,13 @@ const App: React.FC = () => {
             <SettingsPanel
               section={settingsSectionActive}
               userId={currentUser?.id ?? null}
-              restaurantName={currentUser?.name}
+              brandingUserId={managingClient ? managingClient.clientUserId : (currentUser?.id ?? null)}
+              brandingForClient={!!managingClient}
+              restaurantName={
+                managingClient
+                  ? managingClient.clientName || managingClient.clientUserId
+                  : currentUser?.name
+              }
               waiterCallAllowed={hasWaiterCallAccess}
               guestClubAllowed={hasGuestClubAccess}
               onRequestPremium={openPricingPage}

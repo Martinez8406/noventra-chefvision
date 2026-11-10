@@ -21,6 +21,14 @@ export type SettingsSection =
 interface Props {
   section: SettingsSection;
   userId: string | null;
+  /**
+   * Konto, na które idzie logo i cover.
+   * W edycji klienta to id lokalu demo — nie id zalogowanego staffa.
+   * Pominięte = to samo co userId (własne konto).
+   */
+  brandingUserId?: string | null;
+  /** Tryb „Edytujesz menu klienta” — branding nie może dotknąć konta zalogowanego. */
+  brandingForClient?: boolean;
   restaurantName?: string;
   /** Kelner / rachunek — tylko Premium. */
   waiterCallAllowed?: boolean;
@@ -32,6 +40,8 @@ interface Props {
 export const SettingsPanel: React.FC<Props> = ({
   section,
   userId,
+  brandingUserId,
+  brandingForClient = false,
   restaurantName,
   waiterCallAllowed = false,
   guestClubAllowed = false,
@@ -77,13 +87,23 @@ export const SettingsPanel: React.FC<Props> = ({
         </>
       )}
 
-      {section === 'branding' && userId && (
+      {section === 'branding' && (brandingUserId ?? userId) && (
         <div className="bg-white p-6 sm:p-8 rounded-[32px] shadow-sm border border-slate-100">
-          <UploadLogo userId={userId} restaurantName={restaurantName} />
+          {brandingForClient && (
+            <p className="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-900">
+              {t('branding.clientTarget', { name: restaurantName || brandingUserId || userId })}
+            </p>
+          )}
+          <UploadLogo
+            key={brandingUserId ?? userId ?? 'own'}
+            userId={(brandingUserId ?? userId) as string}
+            restaurantName={restaurantName}
+            blockUserId={brandingForClient ? userId : null}
+          />
         </div>
       )}
 
-      {section === 'branding' && !userId && (
+      {section === 'branding' && !(brandingUserId ?? userId) && (
         <p className="text-sm text-slate-500">{t('loginRequiredBranding')}</p>
       )}
 
