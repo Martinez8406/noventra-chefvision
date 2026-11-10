@@ -130,6 +130,7 @@
   "branding": {
     "title": "Logo and cover image (visible in Live Menu)",
     "intro": "Upload logo and header background image. Choose element (logo or cover) and set framing — preview below shows desktop and phone.",
+    "clientTarget": "Logo and cover are saved on the menu “{{name}}”. Your own account is left unchanged.",
     "uploading": "Uploading…",
     "changeLogo": "Change logo",
     "uploadLogo": "Upload logo",
@@ -169,6 +170,8 @@
     "frameSaved": "Framing saved",
     "unsavedOtherElement": "Unsaved changes in the other element",
     "errors": {
+      "clientModeOwnAccount": "While editing a client menu, the logo and cover cannot be saved to your own account. Leave client mode and open the demo menu again.",
+      "clientModePolicy": "Could not save this on the client account. Your own account was not changed. For a demo menu, run supabase/demo_venue_branding_storage.sql in the Supabase SQL Editor (after menu_service.sql and demo_venues.sql), then upload again.",
       "logoTooLarge": "File is too large (max 2 MB).",
       "logoUploadFailed": "Logo upload failed.",
       "coverTooLarge": "Cover file is too large (max 5 MB).",

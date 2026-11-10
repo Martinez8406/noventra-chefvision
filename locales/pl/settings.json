@@ -130,6 +130,7 @@
   "branding": {
     "title": "Logo i zdjęcie cover (widoczne w Live Menu)",
     "intro": "Wgraj logo i zdjęcie tła na górze menu. Wybierz element (logo lub cover) i ustaw kadrowanie — poniżej masz podgląd na komputerze i na telefonie.",
+    "clientTarget": "Logo i zdjęcie w tle zapisują się w menu „{{name}}”. Twoje własne konto zostaje bez zmian.",
     "uploading": "Przesyłanie…",
     "changeLogo": "Zmień logo",
     "uploadLogo": "Wgraj logo",
@@ -169,6 +170,8 @@
     "frameSaved": "Kadrowanie zapisane",
     "unsavedOtherElement": "Niezapisane zmiany w drugim elemencie",
     "errors": {
+      "clientModeOwnAccount": "W trybie edycji klienta logo i cover nie mogą trafić na Twoje konto. Zakończ edycję i otwórz menu demo ponownie.",
+      "clientModePolicy": "Nie udało się zapisać na koncie klienta. Twoje własne konto nie zostało zmienione. Dla menu demo uruchom w Supabase → SQL Editor plik supabase/demo_venue_branding_storage.sql (po menu_service.sql i demo_venues.sql), potem wgraj plik ponownie.",
       "logoTooLarge": "Plik jest za duży (max 2 MB).",
       "logoUploadFailed": "Błąd przesyłania logo.",
       "coverTooLarge": "Plik cover jest za duży (max 5 MB).",

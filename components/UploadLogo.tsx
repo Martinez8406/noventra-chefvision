@@ -32,9 +32,14 @@ type FrameTarget = 'logo' | 'cover';
 interface Props {
   userId: string;
   restaurantName?: string;
+  /**
+   * Id zalogowanego konta. Gdy jest równe userId, zapis jest odrzucany —
+   * tryb edycji klienta nie może nadpisać logo/cover staffa.
+   */
+  blockUserId?: string | null;
 }
 
-export const UploadLogo: React.FC<Props> = ({ userId, restaurantName: restaurantNameProp }) => {
+export const UploadLogo: React.FC<Props> = ({ userId, restaurantName: restaurantNameProp, blockUserId }) => {
   const { t } = useTranslation('settings');
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
@@ -71,6 +76,20 @@ export const UploadLogo: React.FC<Props> = ({ userId, restaurantName: restaurant
 
   const activeFrameDirty = frameTarget === 'logo' ? logoFrameDirty : coverFrameDirty;
   const canEditActiveFrame = frameTarget === 'logo' ? !!logoUrl : !!coverUrl;
+  const blockedOwnAccount = !!blockUserId && blockUserId === userId;
+
+  const rejectOwnAccountWrite = () => {
+    if (!blockedOwnAccount) return false;
+    setError(t('branding.errors.clientModeOwnAccount'));
+    return true;
+  };
+
+  const explainWriteError = (message: string | undefined, fallback: string) => {
+    if (blockUserId && /row-level security|permission denied|42501/i.test(message || '')) {
+      return t('branding.errors.clientModePolicy');
+    }
+    return message || fallback;
+  };
 
   useEffect(() => {
     if (restaurantNameProp?.trim()) setRestaurantName(restaurantNameProp.trim());
@@ -97,7 +116,7 @@ export const UploadLogo: React.FC<Props> = ({ userId, restaurantName: restaurant
         ? 'logo_url, logo_object_position, logo_scale, cover_url, cover_object_position, cover_scale, primary_color, restaurant_name'
         : 'logo_url, cover_url, primary_color, restaurant_name';
 
-      const { data, error: loadError } = await supabase
+      const { data: rawProfile, error: loadError } = await supabase
         .from('profiles')
         .select(selectFields)
         .eq('id', userId)
@@ -108,28 +127,33 @@ export const UploadLogo: React.FC<Props> = ({ userId, restaurantName: restaurant
         return;
       }
 
-      if (data?.logo_url) setLogoUrl(data.logo_url);
-      if (data?.cover_url) setCoverUrl(data.cover_url);
+      const data = rawProfile as {
+        logo_url?: string | null;
+        cover_url?: string | null;
+        primary_color?: string | null;
+        restaurant_name?: string | null;
+        logo_object_position?: string | null;
+        logo_scale?: number | null;
+        cover_object_position?: string | null;
+        cover_scale?: number | null;
+      } | null;
+
+      setLogoUrl(data?.logo_url || null);
+      setCoverUrl(data?.cover_url || null);
       if (data?.primary_color) setPrimaryColor(data.primary_color);
       const title = data?.restaurant_name?.trim() || restaurantNameProp?.trim();
       if (title) setRestaurantName(title);
 
       if (frameOk && data) {
-        const row = data as {
-          logo_object_position?: string;
-          logo_scale?: number;
-          cover_object_position?: string;
-          cover_scale?: number;
-        };
-        const lPos = normalizeLogoPosition(row.logo_object_position);
-        const lScale = normalizeLogoScale(row.logo_scale);
+        const lPos = normalizeLogoPosition(data.logo_object_position);
+        const lScale = normalizeLogoScale(data.logo_scale);
         setLogoPosition(lPos);
         setSavedLogoPosition(lPos);
         setLogoScale(lScale);
         setSavedLogoScale(lScale);
 
-        const cPos = normalizeCoverPosition(row.cover_object_position);
-        const cScale = normalizeCoverScale(row.cover_scale);
+        const cPos = normalizeCoverPosition(data.cover_object_position);
+        const cScale = normalizeCoverScale(data.cover_scale);
         setCoverPosition(cPos);
         setSavedCoverPosition(cPos);
         setCoverScale(cScale);
@@ -143,7 +167,7 @@ export const UploadLogo: React.FC<Props> = ({ userId, restaurantName: restaurant
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (!file || !supabase) return;
+    if (!file || !supabase || rejectOwnAccountWrite()) return;
 
     if (!file.type.startsWith('image/')) {
       setError('Wybierz plik graficzny (JPG, PNG, SVG…)');
@@ -160,6 +184,7 @@ export const UploadLogo: React.FC<Props> = ({ userId, restaurantName: restaurant
 
     try {
       const ext = file.name.split('.').pop() || 'png';
+      // Musi zostać zgodne z supabase/demo_venue_branding_storage.sql
       const filePath = `logos/${userId}.${ext}`;
 
       const { error: uploadError } = await supabase.storage
@@ -196,15 +221,15 @@ export const UploadLogo: React.FC<Props> = ({ userId, restaurantName: restaurant
       setSuccess(true);
       setTimeout(() => setSuccess(false), 3000);
     } catch (err: any) {
-      setError(err.message || t('branding.errors.logoUploadFailed'));
+      setError(explainWriteError(err?.message, t('branding.errors.logoUploadFailed')));
     } finally {
       setUploading(false);
     }
   };
 
   const handleRemove = async () => {
-    if (!supabase) return;
-    await supabase
+    if (!supabase || rejectOwnAccountWrite()) return;
+    const { error: dbError } = await supabase
       .from('profiles')
       .update({
         logo_url: null,
@@ -212,6 +237,10 @@ export const UploadLogo: React.FC<Props> = ({ userId, restaurantName: restaurant
         logo_scale: DEFAULT_LOGO_SCALE,
       })
       .eq('id', userId);
+    if (dbError) {
+      setError(explainWriteError(dbError.message, t('branding.errors.logoUploadFailed')));
+      return;
+    }
     setLogoUrl(null);
     setLogoPosition(DEFAULT_LOGO_POSITION);
     setSavedLogoPosition(DEFAULT_LOGO_POSITION);
@@ -222,7 +251,7 @@ export const UploadLogo: React.FC<Props> = ({ userId, restaurantName: restaurant
   const handleCoverFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (!file || !supabase) return;
+    if (!file || !supabase || rejectOwnAccountWrite()) return;
 
     if (!file.type.startsWith('image/')) {
       setError('Wybierz plik graficzny (JPG, PNG, WebP…)');
@@ -239,6 +268,7 @@ export const UploadLogo: React.FC<Props> = ({ userId, restaurantName: restaurant
 
     try {
       const ext = file.name.split('.').pop() || 'jpg';
+      // Musi zostać zgodne z supabase/demo_venue_branding_storage.sql
       const filePath = `${userId}/cover.${ext}`;
 
       const { error: uploadError } = await supabase.storage
@@ -277,15 +307,15 @@ export const UploadLogo: React.FC<Props> = ({ userId, restaurantName: restaurant
       setCoverSuccess(true);
       setTimeout(() => setCoverSuccess(false), 3000);
     } catch (err: any) {
-      setError(err.message || t('branding.errors.coverUploadFailed'));
+      setError(explainWriteError(err?.message, t('branding.errors.coverUploadFailed')));
     } finally {
       setCoverUploading(false);
     }
   };
 
   const handleCoverRemove = async () => {
-    if (!supabase) return;
-    await supabase
+    if (!supabase || rejectOwnAccountWrite()) return;
+    const { error: dbError } = await supabase
       .from('profiles')
       .update({
         cover_url: null,
@@ -293,6 +323,10 @@ export const UploadLogo: React.FC<Props> = ({ userId, restaurantName: restaurant
         cover_scale: DEFAULT_COVER_SCALE,
       })
       .eq('id', userId);
+    if (dbError) {
+      setError(explainWriteError(dbError.message, t('branding.errors.coverUploadFailed')));
+      return;
+    }
     setCoverUrl(null);
     setCoverPosition(DEFAULT_COVER_POSITION);
     setSavedCoverPosition(DEFAULT_COVER_POSITION);
@@ -301,7 +335,7 @@ export const UploadLogo: React.FC<Props> = ({ userId, restaurantName: restaurant
   };
 
   const handleSaveFrame = async () => {
-    if (!supabase || !frameDirty) return;
+    if (!supabase || !frameDirty || rejectOwnAccountWrite()) return;
     setSavingFrame(true);
     setError(null);
     setFrameSaved(false);
@@ -323,7 +357,7 @@ export const UploadLogo: React.FC<Props> = ({ userId, restaurantName: restaurant
           setFrameColumnsAvailable(false);
           throw new Error(t('branding.errors.frameColumnsMissing'));
         }
-        throw new Error(t('branding.errors.frameSaveFailed', { message: dbError.message }));
+        throw new Error(explainWriteError(dbError.message, t('branding.errors.frameSaveFailed', { message: dbError.message })));
       }
 
       setFrameColumnsAvailable(true);
