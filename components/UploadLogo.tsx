@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '../services/supabaseService';
+import { compressFileForMenu, MENU_COVER_MAX_EDGE, MENU_LOGO_MAX_EDGE } from '../services/imageService';
 import { Loader2, ImagePlus, CheckCircle, Save } from 'lucide-react';
 import { MenuHeroIdentityPreview } from './MenuHeroIdentityPreview';
 import { ImageFrameControls } from './ImageFrameControls';
@@ -173,7 +174,7 @@ export const UploadLogo: React.FC<Props> = ({ userId, restaurantName: restaurant
       setError('Wybierz plik graficzny (JPG, PNG, SVG…)');
       return;
     }
-    if (file.size > 2 * 1024 * 1024) {
+    if (file.size > 20 * 1024 * 1024) {
       setError(t('branding.errors.logoTooLarge'));
       return;
     }
@@ -183,13 +184,16 @@ export const UploadLogo: React.FC<Props> = ({ userId, restaurantName: restaurant
     setUploading(true);
 
     try {
-      const ext = file.name.split('.').pop() || 'png';
-      // Musi zostać zgodne z supabase/demo_venue_branding_storage.sql
+      const prepared = await compressFileForMenu(file, { maxEdge: MENU_LOGO_MAX_EDGE, preserveAlpha: true });
+      const body = prepared?.blob ?? file;
+      const contentType = prepared?.contentType ?? file.type;
+      const ext = prepared?.ext ?? (file.name.split('.').pop() || 'png');
+      // Ścieżka musi zostać zgodna z supabase/demo_venue_branding_storage.sql
       const filePath = `logos/${userId}.${ext}`;
 
       const { error: uploadError } = await supabase.storage
         .from('restaurant-logos')
-        .upload(filePath, file, { upsert: true, contentType: file.type });
+        .upload(filePath, body, { upsert: true, contentType, cacheControl: '31536000' });
 
       if (uploadError) throw uploadError;
 
@@ -257,7 +261,7 @@ export const UploadLogo: React.FC<Props> = ({ userId, restaurantName: restaurant
       setError('Wybierz plik graficzny (JPG, PNG, WebP…)');
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
+    if (file.size > 20 * 1024 * 1024) {
       setError(t('branding.errors.coverTooLarge'));
       return;
     }
@@ -267,13 +271,16 @@ export const UploadLogo: React.FC<Props> = ({ userId, restaurantName: restaurant
     setCoverUploading(true);
 
     try {
-      const ext = file.name.split('.').pop() || 'jpg';
-      // Musi zostać zgodne z supabase/demo_venue_branding_storage.sql
+      const prepared = await compressFileForMenu(file, { maxEdge: MENU_COVER_MAX_EDGE });
+      const body = prepared?.blob ?? file;
+      const contentType = prepared?.contentType ?? file.type;
+      const ext = prepared?.ext ?? 'jpg';
+      // Ścieżka musi zostać zgodna z supabase/demo_venue_branding_storage.sql
       const filePath = `${userId}/cover.${ext}`;
 
       const { error: uploadError } = await supabase.storage
         .from('restaurant-covers')
-        .upload(filePath, file, { upsert: true, contentType: file.type });
+        .upload(filePath, body, { upsert: true, contentType, cacheControl: '31536000' });
 
       if (uploadError) throw uploadError;
 

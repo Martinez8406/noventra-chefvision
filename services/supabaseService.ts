@@ -1,6 +1,7 @@
 
 import { createClient } from '@supabase/supabase-js';
 import { v4 as uuidv4 } from 'uuid';
+import { compressDataUrlForMenu, dataUrlToBlob } from './imageService';
 import { TRIAL_TOKENS, SUBSCRIPTION_TOKENS, MAX_USER_BACKDROPS } from '../constants';
 import { Dish, DishRecommendation, UserProfile, DishStatus, SubscriptionStatus, Backdrop, RecommendationCurrency, PlatformRole, MenuServiceStatus, MenuServiceOrder, FlyerServiceStatus, FlyerServiceOrder, AdminClientProfile } from '../types';
 import { mapProfileTokens, normalizeProfileForTokenOps, isLifetimeProfile } from '../utils/tokens.js';
@@ -64,24 +65,24 @@ function getBucketAndPathFromImageUrl(imageUrl: string): { bucket: string; path:
   return { bucket, path };
 }
 
+const MENU_IMAGE_CACHE_CONTROL = '31536000';
+
 /** Przesyła obraz (data URL) do bucketu food-images i zwraca publiczny URL. */
 export async function uploadDishImage(dataUrl: string, userId: string): Promise<string> {
   if (!supabase) throw new Error('Supabase nie jest skonfigurowany.');
-  const match = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
-  if (!match) throw new Error('Nieprawidłowy format obrazu (oczekiwano data URL).');
-  const mimeType = match[1];
-  const base64 = match[2];
-  const ext = mimeType === 'image/png' ? 'png' : 'jpg';
+  const prepared = await compressDataUrlForMenu(dataUrl);
+  const { blob, contentType, ext } = dataUrlToBlob(prepared);
   const path = `${userId}/${uuidv4()}.${ext}`;
-  const binary = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
   const bucket = DISH_IMAGES_BUCKET;
-  const { error } = await supabase.storage.from(bucket).upload(path, binary, {
-    contentType: mimeType,
+  const { error } = await supabase.storage.from(bucket).upload(path, blob, {
+    contentType,
+    cacheControl: MENU_IMAGE_CACHE_CONTROL,
     upsert: false,
   });
   if (error) {
-    const fallback = await supabase.storage.from(FOOD_IMAGES_BUCKET).upload(path, binary, {
-      contentType: mimeType,
+    const fallback = await supabase.storage.from(FOOD_IMAGES_BUCKET).upload(path, blob, {
+      contentType,
+      cacheControl: MENU_IMAGE_CACHE_CONTROL,
       upsert: false,
     });
     if (fallback.error) throw new Error(fallback.error.message || 'Błąd przesyłania obrazu.');
