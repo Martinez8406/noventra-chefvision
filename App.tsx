@@ -411,8 +411,8 @@ const App: React.FC = () => {
   const isTrial = currentUser?.subscriptionStatus === 'trial';
   const isStart = currentUser?.subscriptionStatus === 'start';
   const isFree = currentUser?.subscriptionStatus === 'free_limited';
-  const isPlatformStaff =
-    currentUser?.platformRole === 'admin' || currentUser?.platformRole === 'staff';
+  const isPlatformAdmin = currentUser?.platformRole === 'admin';
+  const isPlatformStaff = isPlatformAdmin || currentUser?.platformRole === 'staff';
   const workingUserId =
     managingClient?.clientUserId ||
     (session?.user?.id === 'demo' ? 'local-chef' : currentUser?.id) ||
@@ -1002,6 +1002,7 @@ const App: React.FC = () => {
           </div>
 
           <nav className="space-y-2">
+            {isPlatformAdmin && (
             <button
               type="button"
               onClick={() => {
@@ -1016,6 +1017,8 @@ const App: React.FC = () => {
               </span>
               <span className="leading-tight">{tMenu('import.open')}</span>
             </button>
+            )}
+            {isPlatformAdmin && (
             <button
               type="button"
               onClick={() => {
@@ -1034,6 +1037,7 @@ const App: React.FC = () => {
                 </span>
                 <span className="leading-tight">{tNav('demos', { defaultValue: 'Menu demo' })}</span>
               </button>
+            )}
             {NAV_ITEM_DEFS.map((tab) => {
               const locked =
                 tab.id === 'hotel-hub'
@@ -1296,6 +1300,7 @@ const App: React.FC = () => {
         </header>
 
         <div className="p-6 md:p-10 max-w-5xl mx-auto min-h-0 w-full">
+          {isPlatformAdmin && (
           <div className="lg:hidden mb-6 space-y-3">
             <button
               type="button"
@@ -1325,6 +1330,7 @@ const App: React.FC = () => {
               onCategoriesSaved={() => {}}
             />
           </div>
+          )}
           {activeTab === 'kuchnia' && (
             <div className="space-y-8">
               <h2 className="text-3xl font-black text-slate-900 tracking-tight italic">{tNav('kuchnia')}</h2>
@@ -1409,6 +1415,7 @@ const App: React.FC = () => {
                 importSignal={importSignal}
                 menuUserId={workingUserId}
                 hotelHubAvailable={hasHotelHubAccess}
+                showImport={isPlatformAdmin}
               />
               {managingClient && (
                 <div className="max-w-5xl mx-auto px-4 sm:px-6 pb-10 space-y-3">
@@ -1428,7 +1435,7 @@ const App: React.FC = () => {
               )}
             </>
           )}
-          {activeTab === 'demos' && (
+          {activeTab === 'demos' && isPlatformAdmin && (
             <div id="menu-demo-panel" className="scroll-mt-20">
               <DemoVenuesPanel onOpen={(venue) => void openDemoVenue(venue)} />
             </div>

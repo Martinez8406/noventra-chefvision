@@ -33,6 +33,7 @@ interface Props {
   importSignal?: number;
   menuUserId: string | null;
   hotelHubAvailable?: boolean;
+  showImport?: boolean;
 }
 
 export const MenuManager: React.FC<Props> = ({
@@ -49,6 +50,7 @@ export const MenuManager: React.FC<Props> = ({
   importSignal = 0,
   menuUserId,
   hotelHubAvailable = false,
+  showImport = false,
 }) => {
   const { t } = useTranslation('menu');
   const getCategoryLabel = (cat: string) => t(`defaultCategories.${cat}`, { defaultValue: cat });
@@ -513,6 +515,7 @@ export const MenuManager: React.FC<Props> = ({
       `}</style>
 
     <div className="space-y-6">
+    {showImport ? (
     <div className="hidden lg:block">
     <MenuImportPanel
       menuUserId={menuUserId}
@@ -522,6 +525,7 @@ export const MenuManager: React.FC<Props> = ({
       onCategoriesSaved={(categories) => persistMenuCategories(categories)}
     />
     </div>
+    ) : null}
     <div className="bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden">
       <div className="p-8 border-b border-slate-50 flex justify-between items-center">
         <div>
