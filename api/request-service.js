@@ -1,6 +1,7 @@
 import '../lib/loadEnv.js';
 import { getSupabaseAdmin } from '../lib/stripe/supabaseAdmin.js';
-import { getClientIp, isValidUuid, rateLimitOk, sanitizeText } from '../lib/feedbackUtils.js';
+import { getClientIp, isValidUuid, sanitizeText } from '../lib/feedbackUtils.js';
+import { consumeRateLimit } from '../lib/rateLimitStore.js';
 import {
   buildServiceRequestEmbed,
   isValidDiscordWebhookUrl,
@@ -55,7 +56,8 @@ export async function handleRequestService({ req, body = {} }) {
 
   // Główna ochrona: ten sam stolik + ten sam typ prośby max 1× / 2 min
   const tableKey = `svc-table:${restaurantId}:${table}:${action}`;
-  if (!isPanelTest && !rateLimitOk(tableKey, TABLE_RATE_WINDOW_MS, TABLE_RATE_MAX)) {
+  const limitAdmin = getSupabaseAdmin();
+  if (!isPanelTest && !(await consumeRateLimit({ key: tableKey, windowMs: TABLE_RATE_WINDOW_MS, max: TABLE_RATE_MAX, admin: limitAdmin }))) {
     return {
       status: 429,
       body: { error: 'Prośba została już wysłana. Poczekaj chwilę przed kolejną.' },
@@ -63,7 +65,7 @@ export async function handleRequestService({ req, body = {} }) {
   }
 
   // Zapas przeciw masowemu spamowi z jednego IP (np. cały lokal na Wi‑Fi)
-  if (!isPanelTest && !rateLimitOk(`svc-ip:${restaurantId}:${ip}`, IP_RATE_WINDOW_MS, IP_RATE_MAX)) {
+  if (!isPanelTest && !(await consumeRateLimit({ key: `svc-ip:${restaurantId}:${ip}`, windowMs: IP_RATE_WINDOW_MS, max: IP_RATE_MAX, admin: limitAdmin }))) {
     return { status: 429, body: { error: 'Zbyt wiele próśb. Spróbuj ponownie później.' } };
   }
 

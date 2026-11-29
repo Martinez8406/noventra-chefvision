@@ -68,7 +68,7 @@ export function getPublicServiceNotesSync(notes: string, locale: PublicMenuLocal
   return fallbackTranslateServiceNotePlToEn(trimmed);
 }
 
-export async function fetchServiceNotesEn(text: string): Promise<string> {
+export async function fetchServiceNotesEn(text: string, restaurantId?: string): Promise<string> {
   const trimmed = (text || '').trim();
   if (!trimmed) return '';
 
@@ -87,7 +87,7 @@ export async function fetchServiceNotesEn(text: string): Promise<string> {
     const resp = await fetch('/api/translate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ target: 'service_note', text: trimmed }),
+      body: JSON.stringify({ target: 'service_note', text: trimmed, restaurantId: restaurantId || null }),
     });
     const data = await resp.json().catch(() => null);
     if (resp.ok && typeof data?.en === 'string' && data.en.trim()) {
@@ -111,9 +111,13 @@ export async function fetchServiceNotesEn(text: string): Promise<string> {
   return result;
 }
 
-export async function resolvePublicServiceNotes(notes: string, locale: PublicMenuLocale): Promise<string> {
+export async function resolvePublicServiceNotes(
+  notes: string,
+  locale: PublicMenuLocale,
+  restaurantId?: string,
+): Promise<string> {
   const trimmed = (notes || '').trim();
   if (!trimmed || locale === 'pl') return trimmed;
   if (STATIC_PL_TO_EN[trimmed]) return STATIC_PL_TO_EN[trimmed];
-  return fetchServiceNotesEn(trimmed);
+  return fetchServiceNotesEn(trimmed, restaurantId);
 }

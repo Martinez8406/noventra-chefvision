@@ -1,22 +1,40 @@
 import { createCheckoutSession, getStripeClient } from '../lib/stripe/createCheckoutSession.js';
+import { safeAppUrl } from '../lib/safeAppUrl.js';
+import { verifyAuthUser } from '../lib/verifyAuthUser.js';
 import {
   createFreeImplementationOrder,
   isFreeImplementationPlan,
 } from '../lib/implementationOffer.js';
 
-export async function handleCreateCheckoutSession(req) {
-  const { userId, successUrl, cancelUrl, planType } = req.body || {};
+function appBaseUrl() {
+  return process.env.VERCEL_URL
+    ? `https://${process.env.VERCEL_URL}`
+    : process.env.BASE_URL || 'http://localhost:3000';
+}
+
+export async function handleCreateCheckoutSession(req, deps = {}) {
   const authorization = req.headers?.authorization || req.headers?.Authorization;
+  const verify = deps.verifyToken || verifyAuthUser;
+  const user = await verify(authorization);
+  if (!user?.id) {
+    return { status: 401, body: { error: 'Musisz być zalogowany, aby dokonać zakupu.' } };
+  }
+
+  const { userId, successUrl, cancelUrl, planType } = req.body || {};
+  if (userId && userId !== user.id) {
+    return { status: 403, body: { error: 'Identyfikator konta nie zgadza się z sesją.' } };
+  }
 
   if (isFreeImplementationPlan(planType)) {
     return createFreeImplementationOrder({ authorization, planType });
   }
 
-  const result = await createCheckoutSession({
-    stripe: getStripeClient(),
-    userId,
-    successUrl,
-    cancelUrl,
+  const base = appBaseUrl();
+  const result = await (deps.createCheckoutSession || createCheckoutSession)({
+    stripe: deps.stripe ?? getStripeClient(),
+    userId: user.id,
+    successUrl: safeAppUrl(successUrl, `${base}/success?session_id={CHECKOUT_SESSION_ID}`),
+    cancelUrl: safeAppUrl(cancelUrl, `${base}/#/cennik`),
     planType,
   });
   if (!result.ok) {

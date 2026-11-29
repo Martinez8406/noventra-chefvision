@@ -87,9 +87,17 @@ export async function createBillingPortalSession(options: {
   userId: string;
   returnUrl?: string;
 }): Promise<void> {
+  let accessToken: string | null = null;
+  if (supabase) {
+    const { data } = await supabase.auth.getSession();
+    accessToken = data.session?.access_token ?? null;
+  }
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+
   const res = await fetch(`${API_BASE}/api/create-billing-portal-session`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify({
       userId: options.userId,
       returnUrl: options.returnUrl ?? window.location.origin,

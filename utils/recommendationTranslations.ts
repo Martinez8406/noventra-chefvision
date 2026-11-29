@@ -308,6 +308,7 @@ export function recommendationCacheReady(
 export async function fetchRecommendationTranslation(
   rec: DishRecommendation,
   locales?: readonly PublicMenuLocale[],
+  restaurantId?: string,
 ): Promise<RecommendationTranslationCache> {
   const res = await fetch('/api/translate', {
     method: 'POST',
@@ -315,6 +316,7 @@ export async function fetchRecommendationTranslation(
     body: JSON.stringify({
       target: 'recommendation',
       type: rec.type,
+      restaurantId: restaurantId || null,
       customHeaderText: rec.customHeaderText?.trim() || null,
       items: rec.items
         .filter((item) => !isCurrencyMetaItem(item))

@@ -9,7 +9,7 @@ import { HOTEL_HUB_DEFAULT_SECTION_TEMPLATES } from '../utils/hotelHub';
 import { HOTEL_HUB_ICON_SRC } from '../constants';
 import { EMPTY_HOTEL_INFO_FIELDS, HOTEL_INFO_SECTION_DEFAULT_NAME, isHotelInfoSection, normalizeHotelInfoFields } from '../utils/hotelHubInfo';
 import { canUseHotelHub } from '../utils/tokens';
-import { supabase, uploadBackdropImage } from './supabaseService';
+import { readPublicMenuProfile, supabase, uploadBackdropImage } from './supabaseService';
 
 const LOCAL_SECTIONS_KEY = 'chefvision_hotel_hub_sections_v1';
 const LOCAL_CATEGORIES_KEY = 'chefvision_hotel_hub_categories_v1';
@@ -35,12 +35,9 @@ function writeLocal<T>(key: string, rows: T[]): void {
 
 async function ownerCanUseHotelHub(userId: string): Promise<boolean> {
   if (useLocalOnly(userId)) return true;
-  const { data } = await supabase!
-    .from('profiles')
-    .select('plan, subscription_status, trial_ends_at')
-    .eq('id', userId)
-    .single();
-  return canUseHotelHub(data as Record<string, unknown>);
+  const data = await readPublicMenuProfile(userId);
+  if (!data) return false;
+  return canUseHotelHub(data);
 }
 
 function mapSectionRow(row: Record<string, unknown>): HotelHubSection {
@@ -141,13 +138,8 @@ export const hotelHubDb = {
     if (useLocalOnly(userId)) {
       return localStorage.getItem(`${LOCAL_ENABLED_KEY}:${userId}`) === '1';
     }
-    const { data, error } = await supabase!
-      .from('profiles')
-      .select('hotel_hub_enabled')
-      .eq('id', userId)
-      .single();
-    if (error || !data) return false;
-    return data.hotel_hub_enabled === true;
+    const data = await readPublicMenuProfile(userId);
+    return data?.hotel_hub_enabled === true;
   },
 
   async setHotelHubEnabled(userId: string, enabled: boolean): Promise<boolean> {

@@ -1,5 +1,8 @@
 import { GoogleGenAI } from '@google/genai';
 import { createClient } from '@supabase/supabase-js';
+import { chargeOneAiToken, imageRequestConsumesToken, refundOneAiToken } from '../lib/aiTokenCharge.js';
+import { getClientIp } from '../lib/feedbackUtils.js';
+import { allowRequest } from '../lib/rateLimitStore.js';
 import { getSupabaseServerCredentials } from '../lib/supabaseServerEnv.js';
 import { getSupabaseAdmin } from '../lib/stripe/supabaseAdmin.js';
 
@@ -692,7 +695,7 @@ async function verifyToken(authHeader) {
 // ─── Shared handler logic (used by Vercel + Express) ─────────────────────────
 //     Returns { status: number, body: object }
 
-export async function handleGenerateImage({ authorization, body = {} }) {
+export async function handleGenerateImage({ authorization, body = {}, req } = {}) {
   // 1 — Verify JWT
   const user = await verifyToken(authorization);
   if (!user) {
@@ -700,148 +703,37 @@ export async function handleGenerateImage({ authorization, body = {} }) {
   }
 
   const requestType = body.type ?? 'dish';
-  const isCreditedRequest = requestType === 'dish' || requestType === 'enhance';
+  const isCreditedRequest = imageRequestConsumesToken(requestType);
 
-  // ─── Token reservation + generation (dish / enhance) ───────────────────────
-  let tokenDebit     = null;
+  // ─── Token reservation (dish, enhance, backdrop — każde wywołanie Gemini) ─
+  let tokenDebit = null;
   let creditReserved = false;
-  let userClient     = null;
-  let profileRow     = null;
+  let userClient = null;
+  let profileRow = null;
 
   if (isCreditedRequest) {
-    const {
-      canSpendToken,
-      pickTokenDebit,
-      buildDebitPatch,
-      buildRestorePatch,
-      getTotalSpendableTokens,
-      normalizeProfileForTokenOps,
-      inferPlan,
-      resolveEffectivePlan,
-    } = await import('../utils/tokens.js');
-
     const adminClient = getSupabaseAdmin();
-    const { url: supabaseUrl, key: supabaseKey } = getSupabaseServerCredentials();
-
-    const authHeaders = authorization
-      ? { global: { headers: { Authorization: authorization } } }
-      : {};
-
-    const userJwtClient =
-      supabaseUrl && supabaseKey
-        ? createClient(supabaseUrl, supabaseKey, authHeaders)
-        : null;
-
-    // Odczyt profilu: admin (pewny) lub JWT użytkownika
-    const readClient = adminClient || userJwtClient;
-    // Zapis tokenów: wymaga admin LUB poprawnego JWT (global.headers.Authorization!)
-    const writeClient = adminClient || userJwtClient;
-
-    if (!readClient || !writeClient) {
-      return {
-        status: 503,
-        body: { error: 'Brak konfiguracji Supabase po stronie serwera.' },
-      };
-    }
-
-    if (!adminClient) {
-      console.warn(
-        '[generate-image] Brak SUPABASE_SERVICE_ROLE_KEY — debit przez JWT. Dodaj klucz do .env.local.'
-      );
-    }
-
-    userClient = writeClient;
-
-    const { data: profileRaw, error: profileError } = await readClient
-      .from('profiles')
-      .select('*')
-      .eq('id', user.id)
-      .single();
-
-    const profile = normalizeProfileForTokenOps(profileRaw);
-    profileRow = profile;
-
-    console.log('[generate-image] profile:', JSON.stringify(profile), 'error:', profileError?.message);
-
-    if (profileError || !profile) {
-      return {
-        status: 402,
-        body: {
-          error:
-            'Nie znaleziono profilu. Wyloguj się i zaloguj ponownie lub skontaktuj się z supportem.',
-        },
-      };
-    }
-
-    const effectivePlan = resolveEffectivePlan(profile);
-
-    if (effectivePlan === 'free') {
-      return {
-        status: 403,
-        body: {
-          error:
-            'Plan darmowy nie obejmuje generowania AI. Dodaj własne zdjęcia w Studio zdjęć lub wykup Premium.',
-        },
-      };
-    }
-
-    if (!canSpendToken(profile)) {
-      const msg =
-        effectivePlan === 'trial'
-          ? 'Wykorzystałeś tokeny trial. Do końca okresu próbnego możesz dodawać własne zdjęcia bez AI lub przejść na Premium.'
-          : 'Brak tokenów. Odśwież subskrypcję Premium lub dokup paczkę tokenów.';
-      return { status: 402, body: { error: msg } };
-    }
-
-    tokenDebit = pickTokenDebit(profileRaw);
-    const patch = buildDebitPatch(tokenDebit);
-    if (!patch) {
-      return { status: 402, body: { error: 'Brak tokenów.' } };
-    }
-
-    const column = tokenDebit.column;
-    const { data: debitedRow, error: debitError } = await writeClient
-      .from('profiles')
-      .update(patch)
-      .eq('id', user.id)
-      .gte(column, 1)
-      .select('trial_tokens, ai_credits, subscription_tokens, extra_tokens, plan, trial_ends_at')
-      .maybeSingle();
-
-    if (debitError) {
-      console.error('[generate-image] debit error:', debitError.message);
-      return {
-        status: 402,
-        body: {
-          error:
-            'Nie udało się odjąć tokenu. Uruchom migrację supabase/stripe_subscription.sql w Supabase.',
-        },
-      };
-    }
-
-    if (!debitedRow) {
-      console.warn('[generate-image] debit miss — column:', column, 'wanted:', tokenDebit.value, 'patch:', patch);
-      return {
-        status: 402,
-        body: {
-          error:
-            'Brak tokenów do odjęcia. Odśwież stronę (F5) i sprawdź licznik w menu. Jeśli problem wraca — skontaktuj się z supportem.',
-        },
-      };
-    }
-
-    profileRow = normalizeProfileForTokenOps({ ...profileRow, ...debitedRow });
-    creditReserved = true;
-    console.log(
-      '[generate-image] debited',
-      column,
-      'plan:',
-      inferPlan(profile),
-      'trial_tokens:',
-      debitedRow.trial_tokens,
-      'ai_credits:',
-      debitedRow.ai_credits
+    const ip = getClientIp(req);
+    const allowed = await allowRequest(
+      [
+        { key: `ai-image:user:${user.id}`, windowMs: 60 * 60 * 1000, max: 40 },
+        { key: `ai-image:ip:${ip}`, windowMs: 60 * 60 * 1000, max: 80 },
+      ],
+      adminClient,
     );
+    if (!allowed) {
+      return { status: 429, body: { error: 'Zbyt wiele generacji. Spróbuj za chwilę.' } };
+    }
+
+    const charge = await chargeOneAiToken(adminClient, user.id);
+    if (!charge.ok) {
+      return { status: charge.status, body: { error: charge.error } };
+    }
+
+    userClient = adminClient;
+    tokenDebit = charge.debit;
+    profileRow = charge.profile;
+    creditReserved = true;
   }
 
   // 3 — Generate AI (Gemini — może trwać 1–3 min)
@@ -875,8 +767,7 @@ export async function handleGenerateImage({ authorization, body = {} }) {
 
     // 5 — FAILURE: restore reserved token
     if (creditReserved && userClient && tokenDebit) {
-      const { buildRestorePatch } = await import('../utils/tokens.js');
-      await userClient.from('profiles').update(buildRestorePatch(tokenDebit)).eq('id', user.id);
+      await refundOneAiToken(userClient, user.id, tokenDebit);
     }
 
     const mapped = toUserFacingGenerateError(err);
@@ -898,6 +789,7 @@ export default async function handler(req, res) {
   const result = await handleGenerateImage({
     authorization: req.headers.authorization,
     body: req.body || {},
+    req,
   });
   return res.status(result.status).json(result.body);
 }

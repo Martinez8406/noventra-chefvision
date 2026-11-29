@@ -46,7 +46,8 @@ export const LIFETIME_STRIPE_SENTINEL = 'lifetime';
 
 export function isLifetimeProfile(row) {
   return Boolean(
-    row?.lifetime_purchased_at ||
+    row?.is_lifetime === true ||
+      row?.lifetime_purchased_at ||
       row?.stripe_subscription_id === LIFETIME_STRIPE_SENTINEL ||
       row?.stripe_subscription_status === 'lifetime',
   );

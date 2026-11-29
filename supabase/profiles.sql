@@ -110,14 +110,9 @@ create policy "profiles_select_own"
   for select
   using (auth.uid() = id);
 
--- Public Menu Live: gość skanuje QR w przeglądarce bez logowania — musi móc odczytać branding (kolory, logo, nazwa).
--- Bez tej polityki tylko zalogowany właściciel widzi zapisany wygląd; anon widzi domyślne kolory.
+-- Menu gościa NIE czyta tej tabeli w całości (e-mail, płatności, webhook kelnera).
+-- Widok public_menu_profiles jest w supabase/security_lockdown.sql.
 drop policy if exists "profiles_select_public_menu" on public.profiles;
-create policy "profiles_select_public_menu"
-  on public.profiles
-  for select
-  to anon, authenticated
-  using (true);
 
 drop policy if exists "profiles_update_own" on public.profiles;
 create policy "profiles_update_own"

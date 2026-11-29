@@ -4,16 +4,22 @@ import {
   getClientIp,
   isValidEmail,
   isValidUuid,
-  rateLimitOk,
   sanitizeOptionalEmail,
   sanitizeOptionalText,
   sanitizeText,
   sendFeedbackEmail,
 } from '../lib/feedbackUtils.js';
+import { consumeRateLimit } from '../lib/rateLimitStore.js';
 
 export async function handleFeedback({ req, body = {} }) {
   const ip = getClientIp(req);
-  if (!rateLimitOk(ip)) {
+  const allowed = await consumeRateLimit({
+    key: `feedback:${ip}`,
+    windowMs: 60 * 60 * 1000,
+    max: 3,
+    admin: getSupabaseAdmin(),
+  });
+  if (!allowed) {
     return { status: 429, body: { error: 'Zbyt wiele wiadomości. Spróbuj ponownie za godzinę.' } };
   }
 
