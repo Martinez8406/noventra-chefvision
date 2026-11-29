@@ -24,7 +24,7 @@ import {
 } from '../lib/promoHttp.js';
 import { handleStripeWebhook, readStripeWebhookBody } from '../lib/stripe/webhook.js';
 import { handleCreateCheckoutSession } from '../api/create-checkout-session.js';
-import { createBillingPortalSession } from '../lib/stripe/createBillingPortalSession.js';
+import { handleCreateBillingPortalSession } from '../api/create-billing-portal-session.js';
 import { getStripeClient } from '../lib/stripe/createCheckoutSession.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -101,8 +101,6 @@ if (!process.env.STRIPE_FLYER_SERVICE_PRICE_ID) {
   console.warn('[SERVER] Brak STRIPE_FLYER_SERVICE_PRICE_ID — ulotka QR niedostępna w checkout.');
 }
 
-const BASE_URL = process.env.BASE_URL || 'http://localhost:3000';
-
 app.post('/api/create-checkout-session', async (req, res) => {
   try {
     const { status, body } = await handleCreateCheckoutSession(req);
@@ -118,15 +116,8 @@ app.get('/api/lifetime-offer', (_req, res) => {
 });
 
 app.post('/api/create-billing-portal-session', async (req, res) => {
-  const { userId, returnUrl } = req.body || {};
-  const result = await createBillingPortalSession({
-    userId,
-    returnUrl: returnUrl || BASE_URL,
-  });
-  if (!result.ok) {
-    return res.status(result.status).json({ error: result.error });
-  }
-  return res.json({ url: result.url });
+  const { status, body } = await handleCreateBillingPortalSession(req);
+  return res.status(status).json(body);
 });
 
 app.get('/api/confirm-premium', async (req, res) => {
@@ -158,6 +149,7 @@ app.post('/api/generate-image', async (req, res) => {
     const result = await handleGenerateImage({
       authorization: req.headers.authorization,
       body: req.body || {},
+      req,
     });
     try {
       const payload = JSON.stringify(result.body);

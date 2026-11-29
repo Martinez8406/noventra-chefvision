@@ -112,7 +112,7 @@ export const PublicHotelHub: React.FC<Props> = ({
     }
     setServiceNotesDisplay(getPublicServiceNotesSync(raw, menuLocale));
     let cancelled = false;
-    void resolvePublicServiceNotes(raw, menuLocale).then((translated) => {
+    void resolvePublicServiceNotes(raw, menuLocale, userId).then((translated) => {
       if (!cancelled && translated) setServiceNotesDisplay(translated);
     });
     return () => {

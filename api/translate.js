@@ -22,15 +22,15 @@ export async function handleTranslate({ req, authorization, body = {} }) {
   }
 
   if (target === 'dish') {
-    return handleTranslateDish({ authorization, body });
+    return handleTranslateDish({ authorization, body, req });
   }
   if (target === 'category') {
-    return handleTranslateCategory({ req, body });
+    return handleTranslateCategory({ req, authorization, body });
   }
   if (target === 'service_note') {
-    return handleTranslateServiceNote({ req, body });
+    return handleTranslateServiceNote({ req, authorization, body });
   }
-  return handleTranslateRecommendation({ req, body });
+  return handleTranslateRecommendation({ req, authorization, body });
 }
 
 export default async function handler(req, res) {

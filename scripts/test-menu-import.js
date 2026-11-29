@@ -114,6 +114,7 @@ await checkAsync('structures a text PDF with the chat model and skips vision', a
     deps: {
       verifyToken: async () => ({ id: 'owner-1' }),
       rateLimitOk: () => true,
+      chargeToken: async () => ({ ok: true }),
       apiKey: 'test-key',
       extractPdfText: async () => LONG_MENU,
       openai: openaiFor(
@@ -142,6 +143,7 @@ await checkAsync('sends a photo to the vision chat model', async () => {
     deps: {
       verifyToken: async () => ({ id: 'owner-1' }),
       rateLimitOk: () => true,
+      chargeToken: async () => ({ ok: true }),
       apiKey: 'test-key',
       openai: openaiFor({ dishes: [{ name: 'Kotlet', price: '42 zł', category: 'Dania główne' }] }, calls),
     },
@@ -161,6 +163,7 @@ await checkAsync('falls back to the PDF file model when text is missing', async 
     deps: {
       verifyToken: async () => ({ id: 'owner-1' }),
       rateLimitOk: () => true,
+      chargeToken: async () => ({ ok: true }),
       apiKey: 'test-key',
       extractPdfText: async () => '',
       openai: openaiFor({ dishes: [{ name: 'Rosół', price: '16' }] }, calls),
@@ -196,6 +199,7 @@ await checkAsync('downloads a public PDF url', async () => {
     deps: {
       verifyToken: async () => ({ id: 'owner-1' }),
       rateLimitOk: () => true,
+      chargeToken: async () => ({ ok: true }),
       apiKey: 'test-key',
       fetchPdf: async (url) => {
         assert.equal(url, 'https://cdn.example/menu.pdf');
@@ -225,6 +229,7 @@ await checkAsync('rejects a non-https PDF address as a client error', async () =
     deps: {
       verifyToken: async () => ({ id: 'owner-1' }),
       rateLimitOk: () => true,
+      chargeToken: async () => ({ ok: true }),
       apiKey: 'test-key',
     },
   });

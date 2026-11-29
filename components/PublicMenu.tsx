@@ -7,7 +7,7 @@ import { PublicHotelHub } from './PublicHotelHub';
 import { PublicRestaurantInfo } from './PublicRestaurantInfo';
 import { PublicMenuModeTabs } from './PublicMenuModeTabs';
 import { MenuLanguageSwitcher } from './MenuLanguageSwitcher';
-import { supabase } from '../services/supabaseService';
+import { readPublicMenuProfile } from '../services/supabaseService';
 import { hotelHubDb } from '../services/hotelHubService';
 import { restaurantInfoDb } from '../services/restaurantInfoService';
 import { emptyRestaurantInfoContent } from '../utils/restaurantInfo';
@@ -273,7 +273,7 @@ export const PublicMenu: React.FC<Props> = ({
 
     let cancelled = false;
     missing.slice(0, 4).forEach((rec) => {
-      fetchRecommendationTranslation(rec, translationLocales)
+      fetchRecommendationTranslation(rec, translationLocales, userId)
         .then((cache) => {
           if (cancelled) return;
           setRecTranslations((prev) => {
@@ -339,57 +339,27 @@ export const PublicMenu: React.FC<Props> = ({
     setWaiterCallAvailable(false);
     setPairingsAvailable(false);
 
-    if (!supabase || !userId) {
+    if (!userId) {
       setProfileLoaded(true);
       return;
     }
 
     let cancelled = false;
-    supabase
-      .from('profiles')
-      .select('logo_url, logo_object_position, logo_scale, cover_url, cover_object_position, cover_scale, primary_color, secondary_color, font_family, restaurant_name, google_place_id, menu_categories, menu_category_translations, feedback_available, waiter_call_available, waiter_call_enabled, hotel_hub_enabled, plan, subscription_status, trial_ends_at, stripe_subscription_id')
-      .eq('id', userId)
-      .single()
-      .then(({ data, error: profileError }) => {
-        if (cancelled) return;
-        if (profileError) {
-          return supabase
-            .from('profiles')
-            .select('logo_url, cover_url, primary_color, secondary_color, font_family, restaurant_name, google_place_id, menu_categories, menu_category_translations')
-            .eq('id', userId)
-            .single()
-            .then(({ data: fallback }) => {
-              if (cancelled) return;
-              if (fallback?.logo_url) setLogoUrl(fallback.logo_url);
-              if (fallback?.cover_url) setCoverUrl(fallback.cover_url);
-              if (fallback?.primary_color) setPrimaryColor(fallback.primary_color);
-              if (fallback?.secondary_color) setSecondaryColor(fallback.secondary_color);
-              if (fallback?.font_family) setFontFamily(fallback.font_family);
-              if (fallback?.restaurant_name) setRestaurantName(fallback.restaurant_name);
-              setGooglePlaceId(fallback?.google_place_id?.trim() || null);
-              setFeedbackAvailable(false);
-              setWaiterCallAvailable(false);
-              setPairingsAvailable(false);
-              if (Array.isArray((fallback as { menu_categories?: unknown })?.menu_categories)) {
-                const list = (fallback as { menu_categories: unknown[] }).menu_categories
-                  .map((x) => String(x).trim())
-                  .filter(Boolean);
-                setProfileMenuCategories(list);
-              }
-            });
-        }
-        if (data?.logo_url) setLogoUrl(data.logo_url);
-        setLogoObjectPosition(normalizeLogoPosition(data?.logo_object_position));
-        setLogoScale(normalizeLogoScale(data?.logo_scale));
-        if (data?.cover_url) setCoverUrl(data.cover_url);
-        setCoverObjectPosition(normalizeCoverPosition(data?.cover_object_position));
-        setCoverScale(normalizeCoverScale(data?.cover_scale));
-        if (data?.primary_color) setPrimaryColor(data.primary_color);
-        if (data?.secondary_color) setSecondaryColor(data.secondary_color);
-        if (data?.font_family) setFontFamily(data.font_family);
-        if (data?.restaurant_name) setRestaurantName(data.restaurant_name);
-        setGooglePlaceId(data?.google_place_id?.trim() || null);
-        setFeedbackAvailable((data as { feedback_available?: boolean })?.feedback_available === true);
+    readPublicMenuProfile(userId)
+      .then((data) => {
+        if (cancelled || !data) return;
+        if (data?.logo_url) setLogoUrl(data.logo_url as string);
+        setLogoObjectPosition(normalizeLogoPosition(data?.logo_object_position as string));
+        setLogoScale(normalizeLogoScale(data?.logo_scale as number));
+        if (data?.cover_url) setCoverUrl(data.cover_url as string);
+        setCoverObjectPosition(normalizeCoverPosition(data?.cover_object_position as string));
+        setCoverScale(normalizeCoverScale(data?.cover_scale as number));
+        if (data?.primary_color) setPrimaryColor(data.primary_color as string);
+        if (data?.secondary_color) setSecondaryColor(data.secondary_color as string);
+        if (data?.font_family) setFontFamily(data.font_family as string);
+        if (data?.restaurant_name) setRestaurantName(data.restaurant_name as string);
+        setGooglePlaceId(typeof data?.google_place_id === 'string' ? data.google_place_id.trim() || null : null);
+        setFeedbackAvailable(data?.feedback_available === true);
         const waiterAvail = (data as { waiter_call_available?: boolean })?.waiter_call_available;
         const waiterEnabled = (data as { waiter_call_enabled?: boolean })?.waiter_call_enabled;
         const waiterConfigured =
@@ -419,23 +389,15 @@ export const PublicMenu: React.FC<Props> = ({
   }, [userId]);
 
   useEffect(() => {
-    if (!supabase || !userId) {
+    if (!userId) {
       setDemoClaimable(false);
       return;
     }
     let cancelled = false;
-    supabase
-      .from('profiles')
-      .select('demo_venue, demo_claimed_at')
-      .eq('id', userId)
-      .maybeSingle()
-      .then(({ data, error }) => {
-        if (cancelled || error) {
-          if (!cancelled) setDemoClaimable(false);
-          return;
-        }
-        setDemoClaimable(data?.demo_venue === true && !data?.demo_claimed_at);
-      });
+    readPublicMenuProfile(userId).then((data) => {
+      if (cancelled) return;
+      setDemoClaimable(data?.demo_venue === true && !data?.demo_claimed_at);
+    });
     return () => {
       cancelled = true;
     };
@@ -707,6 +669,7 @@ export const PublicMenu: React.FC<Props> = ({
           target: 'category',
           text: category,
           locales: requiredLocales,
+          restaurantId: userId,
         }),
       })
         .then(async (r) => {

@@ -4,7 +4,7 @@ import {
   emptyRestaurantInfoContent,
   normalizeRestaurantInfoContent,
 } from '../utils/restaurantInfo';
-import { supabase, uploadBackdropImage } from './supabaseService';
+import { readPublicMenuProfile, supabase, uploadBackdropImage } from './supabaseService';
 
 const LOCAL_KEY = 'chefvision_restaurant_info_v1';
 
@@ -62,12 +62,18 @@ export const restaurantInfoDb = {
   },
 
   async getForPublicMenu(userId: string): Promise<RestaurantInfoData> {
-    const data = await this.get(userId);
-    if (!data.enabled) return { enabled: false, content: emptyRestaurantInfoContent() };
-    if (!(await ownerCanUse(userId))) {
+    if (useLocalOnly(userId)) return this.get(userId);
+    const profile = await readPublicMenuProfile(userId);
+    if (profile?.restaurant_info_enabled !== true) {
       return { enabled: false, content: emptyRestaurantInfoContent() };
     }
-    return data;
+    if (!canUseRestaurantInfo((profile || {}) as Record<string, unknown>)) {
+      return { enabled: false, content: emptyRestaurantInfoContent() };
+    }
+    return {
+      enabled: true,
+      content: normalizeRestaurantInfoContent(profile.restaurant_info),
+    };
   },
 
   async setEnabled(userId: string, enabled: boolean): Promise<boolean> {
