@@ -8,6 +8,7 @@ import { GuestFeedbackSettings } from './GuestFeedbackSettings';
 import { WaiterCallSettings } from './WaiterCallSettings';
 import { SubscriptionSettings } from './SubscriptionSettings';
 import { PromoCodesPanel } from './PromoCodesPanel';
+import { HelpGuide } from './HelpGuide';
 
 export type SettingsSection =
   | 'qr'
@@ -16,7 +17,8 @@ export type SettingsSection =
   | 'feedback'
   | 'waiter'
   | 'promo'
-  | 'subscription';
+  | 'subscription'
+  | 'help';
 
 interface Props {
   section: SettingsSection;
@@ -125,6 +127,8 @@ export const SettingsPanel: React.FC<Props> = ({
           onRequestPremium={onRequestPremium}
         />
       )}
+
+      {section === 'help' ? <HelpGuide /> : null}
 
       {section === 'subscription' && (
         <div className="bg-white p-6 sm:p-8 rounded-[32px] shadow-sm border border-slate-100">

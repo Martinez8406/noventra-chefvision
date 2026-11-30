@@ -1,0 +1,161 @@
+{
+  "intro": "Pick a question. The answer is ready and shows up right away.",
+  "searchPlaceholder": "Search, for example photo, menu, QR",
+  "searchLabel": "Search questions",
+  "emptySearch": "No question matches that. Try another word or pick one from the list.",
+  "assistantName": "ChefVision",
+  "clear": "Clear conversation",
+  "questionsLabel": "Questions",
+  "questions": [
+    {
+      "id": "add-photo",
+      "q": "How do I add a dish photo?",
+      "a": "Open Add to menu. In step 1, drop a photo or click and choose one from your phone or computer. You can save it immediately with Add without enhancement, or enhance it in step 2 and click Save to menu. Give the dish a name. It lands in Edit menu and is not visible to guests yet."
+    },
+    {
+      "id": "add-without-ai",
+      "q": "How do I add a photo without enhancement?",
+      "a": "In Add to menu, upload a photo in step 1. You do not need to pick a style. Click Add photo without enhancement. This works on the free plan and does not use tokens."
+    },
+    {
+      "id": "enhance-photo",
+      "q": "How do I enhance a photo with AI?",
+      "a": "In Add to menu, upload a photo, pick a style in step 2 (Fine Dining, Rustic, Street Food, or Lifestyle), and click Enhance photo. When you like the preview, click Save to menu and enter a name. Each enhancement uses a token. This option is off on the free plan."
+    },
+    {
+      "id": "add-backdrop",
+      "q": "How do I add a backdrop?",
+      "a": "Open Backdrop studio. Upload a photo of your dining room or kitchen. Leave it sharp or blur it slightly, then click Save as a studio base. The account keeps a few backdrops. Adding one past the limit replaces the oldest."
+    },
+    {
+      "id": "use-backdrop",
+      "q": "How do I use a saved backdrop on a dish?",
+      "a": "A saved backdrop does not appear for guests by itself. Open Seasonal themes, upload the dish photo, open Custom theme in step 2, and choose From backdrop studio. Generate the scene and save the dish to the menu. That photo is what the guest sees."
+    },
+    {
+      "id": "not-in-live",
+      "q": "Why can't I see my dish on the live menu?",
+      "a": "Saving a dish does not show it to guests. Open Live menu, find the dish, and turn on the green Restaurant button with the eye icon. The dish also needs a category, such as Main courses, or it has no section. Refresh the preview. If only Hotel Hub is on, the dish is in the hotel menu, not the regular restaurant menu."
+    },
+    {
+      "id": "show-guests",
+      "q": "How do I show a dish to guests?",
+      "a": "In Live menu, click Restaurant on the dish until the button turns green. Choose a category and enter a price. Then open the live preview or scan your QR code the way a guest would."
+    },
+    {
+      "id": "replace-photo",
+      "q": "How do I replace a photo already on the menu?",
+      "a": "Open Edit menu and open that dish. Click Upload your own photo, adjust the crop if you want, and save. Guests see the new photo after they refresh the menu."
+    },
+    {
+      "id": "category",
+      "q": "How do I put a dish in a category?",
+      "a": "In Live menu, the dish row has a Category column. Pick an existing one, such as Soups, or type your own. Without a category the dish does not appear in any section of the guest menu."
+    },
+    {
+      "id": "price",
+      "q": "How do I set a price?",
+      "a": "In Live menu, in the Price column, enter an amount such as 39 and choose the currency. Guests see that price on the dish card. An empty field means the card shows no price."
+    },
+    {
+      "id": "description",
+      "q": "How do I add a description, allergens, and spice level?",
+      "a": "Open the dish in Edit menu. Guests see the description. You also set allergens, dietary labels, and spice level there. The preparation notes field is for staff only and does not appear on the menu."
+    },
+    {
+      "id": "crop",
+      "q": "How do I choose which part of the photo shows on the card?",
+      "a": "In the dish editor, use Cropping on the digital menu. Move the focus point and zoom until the card looks right for a guest, then save. On a phone the card is narrower than the full photo, so the crop matters."
+    },
+    {
+      "id": "guest-opens",
+      "q": "How does a guest open the menu?",
+      "a": "Guests do not log in to the app. They scan the QR code or open the link from Settings, QR code. The menu shows only dishes with the green Restaurant button turned on."
+    },
+    {
+      "id": "download-qr",
+      "q": "How do I download the QR code?",
+      "a": "Open Settings, then QR code. You can download the code as an image and print it. A separate code per table is optional. With one shared code, the guest picks the table number if waiter call is enabled."
+    },
+    {
+      "id": "logo-cover",
+      "q": "How do I add a logo and the photo at the top of the menu?",
+      "a": "Open Settings, Logo / cover image. Upload the logo and the cover photo. Set the crop while looking at the phone preview, because that is what guests see after scanning the QR code."
+    },
+    {
+      "id": "look",
+      "q": "How do I change the restaurant name, colors, and font?",
+      "a": "At the top of Live menu, open Menu appearance. Change the restaurant name, main color, background color, and font, then save. Guests see it after a refresh. If the colors are too similar, the app warns you about weak contrast."
+    },
+    {
+      "id": "category-order",
+      "q": "How do I change the order of categories?",
+      "a": "In Live menu, under Menu appearance, you set the category order. Only categories that already have dishes are listed. Use the arrows to move sections and save. Refresh the guest menu to see the new order."
+    },
+    {
+      "id": "tokens",
+      "q": "What are tokens and when do they run out?",
+      "a": "A token is one AI use: enhancing a photo, preparing a backdrop, or a seasonal theme. Trial has a limited pool. When tokens run out, you can still add your own photos without AI. Premium renews the pool with the subscription. The remaining count is at the bottom of the side panel."
+    },
+    {
+      "id": "plans",
+      "q": "What is the difference between the free plan and Premium?",
+      "a": "On the free plan you add your own photos, without AI enhancement, and the guest menu shows a ChefVision line. Trial and Premium turn on photo enhancement, themes, and AI backdrops, and remove that line. Waiter call, Guest Club, Hotel Hub, and pairings are Premium."
+    },
+    {
+      "id": "watermark",
+      "q": "Why does the menu say ChefVision?",
+      "a": "That line is on the free plan. It disappears during trial and after you move to Premium. Change the plan in Settings, Manage subscription."
+    },
+    {
+      "id": "seasonal",
+      "q": "How do I make a holiday or seasonal photo?",
+      "a": "Open Seasonal themes. Upload the dish photo, pick a theme such as Christmas, or your own backdrop from Backdrop studio, and click Generate theme. The dish stays, the setting changes. Save it to the menu. This uses a token."
+    },
+    {
+      "id": "hotel-hub",
+      "q": "What is Hotel Hub?",
+      "a": "It is a separate menu for hotel guests, for example breakfast or room service. In Live menu, turn on Hotel Hub for the dish and assign a section. The restaurant menu and Hotel Hub are separate: a dish can be in one, the other, or both."
+    },
+    {
+      "id": "waiter",
+      "q": "How does a guest call a waiter or ask for the bill?",
+      "a": "This is a Premium feature. In Settings, Waiter / bill, you turn on the buttons in the guest menu. The call goes to Discord. With one QR code, the guest picks the table number. The ChefVision team can connect this for you."
+    },
+    {
+      "id": "google",
+      "q": "How do I add Google reviews to the menu?",
+      "a": "Open Settings, Google reviews, and connect the venue. Guests then get a button in the menu that takes them to leave a Google review."
+    },
+    {
+      "id": "feedback",
+      "q": "How does a guest send a comment to my email?",
+      "a": "Open Settings, Feedback and suggestions. Turn the feature on and enter an email address. The guest writes a note in the menu and the message arrives at that address."
+    },
+    {
+      "id": "guest-club",
+      "q": "What is the Guest Club?",
+      "a": "This is a Premium feature. A guest leaves an email in the menu and receives a one-time code. The waiter checks the code in Verify. They do not see the email list and cannot open the restaurant dashboard. Settings are in Settings, Premium Guest Club."
+    },
+    {
+      "id": "pairings",
+      "q": "How do I suggest a side or a dessert?",
+      "a": "Open Pairings and upselling. This is a Premium feature. You choose dishes the menu can suggest alongside another dish. The suggested dish must be turned on in Live menu."
+    },
+    {
+      "id": "languages",
+      "q": "Will a guest from abroad see the menu in their language?",
+      "a": "The dish name stays in Polish. The description, category names, and allergens can appear in the language the guest picks in the menu. After you change categories, save the section order again so the new names are translated too."
+    },
+    {
+      "id": "delete",
+      "q": "How do I delete a dish?",
+      "a": "In Live menu, the dish row has a delete action. After deletion, guests no longer see it, even if it was turned on. In Edit menu you can also delete just the dish photo."
+    },
+    {
+      "id": "stats",
+      "q": "Where do I see whether guests open the menu?",
+      "a": "Open Statistics. You get menu opens for today, this month, and the last 30 days. The ranking of which dishes guests open most is on the Premium plan."
+    }
+  ]
+}

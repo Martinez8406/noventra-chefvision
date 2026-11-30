@@ -66,18 +66,29 @@ export async function createCheckoutSession(options: CreateCheckoutOptions = {})
   window.location.href = data.url;
 }
 
+async function currentAccessToken(): Promise<string | null> {
+  if (!supabase) return null;
+  const { data } = await supabase.auth.getSession();
+  return data.session?.access_token ?? null;
+}
+
 /**
- * Weryfikuje sesję Stripe po powrocie z płatności. Zwraca userId do ustawienia Premium (po stronie klienta).
+ * Sprawdza, czy opłacona sesja Stripe należy do zalogowanego konta.
+ * Planu nie ustawia przeglądarka — robi to webhook.
  */
 export async function confirmPremiumSession(
   sessionId: string,
-): Promise<{ ok: boolean; userId: string | null; planType: string | null }> {
-  const res = await fetch(`${API_BASE}/api/confirm-premium?session_id=${encodeURIComponent(sessionId)}`);
+): Promise<{ ok: boolean; planType: string | null }> {
+  const accessToken = await currentAccessToken();
+  const headers: Record<string, string> = {};
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  const res = await fetch(`${API_BASE}/api/confirm-premium?session_id=${encodeURIComponent(sessionId)}`, {
+    headers,
+  });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || 'Błąd weryfikacji płatności.');
   return {
     ok: data.ok === true,
-    userId: data.userId ?? null,
     planType: typeof data.planType === 'string' ? data.planType : null,
   };
 }
@@ -87,11 +98,13 @@ export async function createBillingPortalSession(options: {
   userId: string;
   returnUrl?: string;
 }): Promise<void> {
+  const accessToken = await currentAccessToken();
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
   const res = await fetch(`${API_BASE}/api/create-billing-portal-session`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify({
-      userId: options.userId,
       returnUrl: options.returnUrl ?? window.location.origin,
     }),
   });

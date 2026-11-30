@@ -81,6 +81,7 @@ import {
 type AppTab = ClientEditTab;
 
 const SETTINGS_SUB_NAV: { id: AppTab; labelKey: string }[] = [
+  { id: 'settings-help', labelKey: 'settingsHelp' },
   { id: 'settings-qr', labelKey: 'settingsQr' },
   { id: 'settings-waiter', labelKey: 'settingsWaiter' },
   { id: 'settings-promo', labelKey: 'settingsPromo' },
@@ -115,6 +116,7 @@ function settingsSectionFromTab(tab: AppTab): SettingsSection | null {
   if (tab === 'settings-waiter') return 'waiter';
   if (tab === 'settings-promo') return 'promo';
   if (tab === 'settings-subscription') return 'subscription';
+  if (tab === 'settings-help') return 'help';
   return null;
 }
 

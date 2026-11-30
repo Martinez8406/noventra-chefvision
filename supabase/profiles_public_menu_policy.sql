@@ -1,22 +1,7 @@
--- Jednorazowa migracja: jeśli wcześniej uruchomiłeś tylko `profiles.sql` BEZ polityki publicznego menu,
--- wklej i uruchom ten plik w Supabase → SQL Editor.
--- Pełny, aktualny zestaw polityk jest też w `profiles.sql` (sekcja profiles_select_public_menu).
+-- Ten plik wcześniej otwierał SELECT wszystkich kolumn profiles dla gościa menu.
+-- Tego nie wolno przywracać: e-mail, Stripe, webhook kelnera i PIN były wtedy publiczne.
 --
--- Publiczne Menu Live ładuje branding z tabeli `profiles` (kolory, logo, nazwa).
--- Domyślna polityka `profiles_select_own` pozwala na SELECT tylko gdy auth.uid() = id.
--- Gość przy stoliku nie jest zalogowany — potrzebna jest poniższa polityka, inaczej widać domyślne kolory.
---
--- Uwaga: pozwala na odczyt wszystkich kolumn przy SELECT * z API. W aplikacji prosisz tylko
--- o pola brandingowe; jeśli w `profiles` są wrażliwe dane, rozważ osobny widok lub przeniesienie ich.
+-- Aktualna ścieżka: widok public.menu_profiles w supabase/security_hardening.sql.
+-- Uruchomienie tego pliku nic nie zmienia.
 
-begin;
-
-drop policy if exists "profiles_select_public_menu" on public.profiles;
-
-create policy "profiles_select_public_menu"
-  on public.profiles
-  for select
-  to anon, authenticated
-  using (true);
-
-commit;
+select 1;

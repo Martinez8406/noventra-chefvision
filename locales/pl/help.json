@@ -1,0 +1,161 @@
+{
+  "intro": "Wybierz pytanie. Odpowiedź jest gotowa i pojawia się od razu.",
+  "searchPlaceholder": "Szukaj, np. zdjęcie, menu, QR",
+  "searchLabel": "Szukaj pytania",
+  "emptySearch": "Nie ma takiego pytania. Spróbuj innego słowa albo wybierz z listy.",
+  "assistantName": "ChefVision",
+  "clear": "Wyczyść rozmowę",
+  "questionsLabel": "Pytania",
+  "questions": [
+    {
+      "id": "add-photo",
+      "q": "Jak dodać zdjęcie dania?",
+      "a": "Wejdź w Dodaj do menu. W kroku 1 przeciągnij zdjęcie albo kliknij i wybierz je z telefonu lub komputera. Możesz zapisać je od razu przyciskiem Dodaj bez ulepszania albo najpierw ulepszyć w kroku 2 i kliknąć Zapisz do menu. Nadaj nazwę dania. Trafi ono do Edycja menu i na początku nie jest widoczne dla gości."
+    },
+    {
+      "id": "add-without-ai",
+      "q": "Jak dodać zdjęcie bez ulepszania?",
+      "a": "W Dodaj do menu wgraj zdjęcie w kroku 1. Nie musisz wybierać stylu. Kliknij Dodaj zdjęcie bez ulepszania. To działa też na planie darmowym i nie zużywa tokenów."
+    },
+    {
+      "id": "enhance-photo",
+      "q": "Jak ulepszyć zdjęcie z pomocą AI?",
+      "a": "W Dodaj do menu wgraj zdjęcie, w kroku 2 wybierz styl: Fine Dining, Rustic, Street Food albo Lifestyle, i kliknij Ulepsz zdjęcie. Gdy podgląd Ci odpowiada, kliknij Zapisz do menu i podaj nazwę. Każde ulepszenie zużywa token. Na planie darmowym ta opcja jest wyłączona."
+    },
+    {
+      "id": "add-backdrop",
+      "q": "Jak dodać tło?",
+      "a": "Wejdź w Studio Tła. Wgraj zdjęcie swojej sali albo kuchni. Możesz zostawić je ostre albo lekko rozmyć. Potem kliknij Zapisz jako bazę do studio. Na koncie mieści się kilka takich teł. Gdy dodasz kolejne ponad limit, najstarsze jest zastępowane."
+    },
+    {
+      "id": "use-backdrop",
+      "q": "Jak użyć zapisanego tła przy daniu?",
+      "a": "Samo zapisane tło nie pojawia się u gościa. Wejdź w Motywy sezonowe, wgraj zdjęcie dania, w kroku 2 otwórz Własny motyw i wybierz Pobierz ze Studio tła. Wygeneruj scenę i zapisz danie do menu. Dopiero to zdjęcie zobaczy gość."
+    },
+    {
+      "id": "not-in-live",
+      "q": "Dlaczego nie widzę mojego dania w menu live?",
+      "a": "Zapisanie dania nie pokazuje go gościom. Wejdź w Menu live, znajdź danie i włącz zielony przycisk Restauracja z ikoną oka. Danie potrzebuje też kategorii, na przykład Dania główne, inaczej nie ma swojej sekcji. Odśwież podgląd. Jeśli włączony jest tylko Hotel Hub, danie jest w menu hotelowym, a nie w zwykłym menu restauracji."
+    },
+    {
+      "id": "show-guests",
+      "q": "Jak pokazać danie gościom?",
+      "a": "W Menu live kliknij przy daniu Restauracja, aż przycisk zrobi się zielony. Wybierz kategorię i wpisz cenę. Potem otwórz Podgląd Menu Live albo zeskanuj swój kod QR tak, jak zrobi to gość."
+    },
+    {
+      "id": "replace-photo",
+      "q": "Jak podmienić zdjęcie dania, które już jest w menu?",
+      "a": "Wejdź w Edycja menu i otwórz to danie. Kliknij Wgraj własne zdjęcie, ustaw kadr, jeśli trzeba, i zapisz zmiany. Gość zobaczy nowe zdjęcie po odświeżeniu menu."
+    },
+    {
+      "id": "category",
+      "q": "Jak przypisać danie do kategorii?",
+      "a": "W Menu live przy daniu jest kolumna Kategoria. Wybierz gotową, na przykład Zupy, albo wpisz własną. Bez kategorii danie nie pojawia się w żadnej sekcji menu gościa."
+    },
+    {
+      "id": "price",
+      "q": "Jak ustawić cenę?",
+      "a": "W Menu live, w kolumnie Cena, wpisz kwotę, na przykład 39, i wybierz walutę. Gość widzi tę cenę na karcie dania. Puste pole oznacza, że ceny na karcie nie będzie."
+    },
+    {
+      "id": "description",
+      "q": "Jak dodać opis, alergeny i ostrość?",
+      "a": "W Edycja menu otwórz danie. Opis zobaczy gość. Tu też ustawiasz alergeny, oznaczenia dietetyczne i poziom ostrości. Pole Technika wykonania jest tylko dla personelu i nie pojawia się w menu."
+    },
+    {
+      "id": "crop",
+      "q": "Jak ustawić, która część zdjęcia widać na karcie?",
+      "a": "W edycji dania jest Kadrowanie w menu cyfrowym. Przesuń punkt i powiększenie tak, jak ma wyglądać karta u gościa, a potem zapisz. Na telefonie karta jest węższa niż całe zdjęcie, więc kadr ma znaczenie."
+    },
+    {
+      "id": "guest-opens",
+      "q": "Jak gość otwiera menu?",
+      "a": "Gość nie loguje się do aplikacji. Skanuje kod QR albo dostaje link z Ustawienia, Kod QR. Otwiera się menu tylko z daniami, które mają włączony zielony przycisk Restauracja."
+    },
+    {
+      "id": "download-qr",
+      "q": "Jak pobrać kod QR?",
+      "a": "Wejdź w Ustawienia, a potem Kod QR. Kod możesz pobrać jako obrazek i wydrukować. Osobny kod na każdy stolik jest opcjonalny. Przy jednym wspólnym kodzie gość sam wybiera numer stolika, jeśli macie wezwanie kelnera."
+    },
+    {
+      "id": "logo-cover",
+      "q": "Jak dodać logo i zdjęcie na górze menu?",
+      "a": "Wejdź w Ustawienia, Logo / zdjęcie główne. Wgraj logo i zdjęcie cover. Ustaw kadr, patrząc na podgląd telefonu, bo tak widzą to goście po zeskanowaniu QR."
+    },
+    {
+      "id": "look",
+      "q": "Jak zmienić nazwę, kolory i font menu?",
+      "a": "W Menu live na górze jest Wygląd menu. Tam zmieniasz nazwę restauracji, kolor główny, kolor tła i font. Zapisz. Gość zobaczy zmianę po odświeżeniu menu. Jeśli kolory są zbyt podobne, aplikacja ostrzeże o słabym kontraście."
+    },
+    {
+      "id": "category-order",
+      "q": "Jak zmienić kolejność kategorii?",
+      "a": "W Menu live, w Wygląd menu, jest kolejność kategorii. Widać tylko kategorie, które mają już przypisane dania. Strzałkami przesuwasz sekcje i zapisujesz. Odśwież menu gościa, żeby zobaczyć nową kolejność."
+    },
+    {
+      "id": "tokens",
+      "q": "Co to są tokeny i kiedy się kończą?",
+      "a": "Token to jedno użycie AI: ulepszenie zdjęcia, przygotowanie tła albo motyw sezonowy. Trial ma ograniczoną pulę. Gdy tokeny się skończą, nadal dodajesz własne zdjęcia bez AI. Premium odnawia pulę z subskrypcją. Ile zostało, widać na dole bocznego panelu."
+    },
+    {
+      "id": "plans",
+      "q": "Czym różni się plan darmowy od Premium?",
+      "a": "Na planie darmowym dodajesz własne zdjęcia, bez ulepszania AI, a na menu gościa jest napis ChefVision. Trial i Premium włączają ulepszanie zdjęć, motywy i tła AI oraz zdejmują ten napis. Kelner, Klub gości, Hotel Hub i pairingi są w Premium."
+    },
+    {
+      "id": "watermark",
+      "q": "Dlaczego na menu jest napis ChefVision?",
+      "a": "Ten napis jest na planie darmowym. W trialu i po przejściu na Premium znika. Plan zmienisz w Ustawienia, Zarządzaj subskrypcją."
+    },
+    {
+      "id": "seasonal",
+      "q": "Jak zrobić zdjęcie świąteczne albo sezonowe?",
+      "a": "Wejdź w Motywy sezonowe. Wgraj zdjęcie dania, wybierz motyw, na przykład Boże Narodzenie, albo własne tło ze Studio Tła, i kliknij Wygeneruj motyw. Danie zostaje, zmienia się sceneria. Zapisz do menu. To zużywa token."
+    },
+    {
+      "id": "hotel-hub",
+      "q": "Co to jest Hotel Hub?",
+      "a": "To osobne menu dla gości hotelu, na przykład śniadanie albo room service. W Menu live włącz przy daniu Hotel Hub i przypisz sekcję. Menu restauracji i Hotel Hub włączasz osobno: danie może być w jednym, w drugim albo w obu."
+    },
+    {
+      "id": "waiter",
+      "q": "Jak gość wzywa kelnera albo prosi o rachunek?",
+      "a": "To funkcja Premium. W Ustawienia, Kelner / rachunek, włączasz przyciski w menu gościa. Wezwanie trafia na Discord. Przy jednym kodzie QR gość wybiera numer stolika. Zespół ChefVision może podłączyć to za Was."
+    },
+    {
+      "id": "google",
+      "q": "Jak dodać opinie Google do menu?",
+      "a": "Wejdź w Ustawienia, Opinie Google i połącz lokal. Gość dostanie w menu przycisk, którym przechodzi do wystawienia opinii w Google."
+    },
+    {
+      "id": "feedback",
+      "q": "Jak gość wysyła uwagę na mój e-mail?",
+      "a": "Wejdź w Ustawienia, Opinie i sugestie. Włącz tę funkcję i podaj adres e-mail. Gość pisze uwagę w menu, a wiadomość przychodzi na ten adres."
+    },
+    {
+      "id": "guest-club",
+      "q": "Co to jest Klub gości?",
+      "a": "To funkcja Premium. Gość zostawia e-mail w menu i dostaje jednorazowy kod. Kelner sprawdza kod w Verify. Nie widzi listy e-maili i nie wchodzi do panelu restauracji. Ustawienia są w Ustawienia, Klub gości Premium."
+    },
+    {
+      "id": "pairings",
+      "q": "Jak podpowiedzieć gościowi dodatek albo deser?",
+      "a": "Wejdź w Pairingi i upselling. To funkcja Premium. Wskazujesz dania, które menu może zaproponować przy innym daniu. Podpowiadane danie musi być włączone w Menu live."
+    },
+    {
+      "id": "languages",
+      "q": "Czy gość z zagranicy zobaczy menu w swoim języku?",
+      "a": "Nazwa dania zostaje po polsku. Opis, nazwy kategorii i alergeny mogą pokazać się w języku, który gość wybierze w menu. Po zmianie kategorii zapisz kolejność sekcji jeszcze raz, żeby nowe nazwy też się przetłumaczyły."
+    },
+    {
+      "id": "delete",
+      "q": "Jak usunąć danie?",
+      "a": "W Menu live przy daniu jest usuwanie. Po usunięciu gość już go nie zobaczy, także jeśli wcześniej było włączone na zielono. W Edycja menu możesz też usunąć samo zdjęcie dania."
+    },
+    {
+      "id": "stats",
+      "q": "Gdzie zobaczę, czy goście otwierają menu?",
+      "a": "Wejdź w Statystyki. Tam są otwarcia menu z dzisiaj, z miesiąca i z ostatnich 30 dni. Ranking, które dania goście otwierają najczęściej, jest w planie Premium."
+    }
+  ]
+}

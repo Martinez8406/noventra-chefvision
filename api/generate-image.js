@@ -2,6 +2,7 @@ import { GoogleGenAI } from '@google/genai';
 import { createClient } from '@supabase/supabase-js';
 import { getSupabaseServerCredentials } from '../lib/supabaseServerEnv.js';
 import { getSupabaseAdmin } from '../lib/stripe/supabaseAdmin.js';
+import { guardSignedInAi } from '../lib/aiGuard.js';
 
 // ─── Prompt constants (mirrors aiService.ts) ──────────────────────────────────
 
@@ -692,12 +693,18 @@ async function verifyToken(authHeader) {
 // ─── Shared handler logic (used by Vercel + Express) ─────────────────────────
 //     Returns { status: number, body: object }
 
-export async function handleGenerateImage({ authorization, body = {} }) {
+export async function handleGenerateImage({ authorization, body = {}, req }) {
   // 1 — Verify JWT
   const user = await verifyToken(authorization);
   if (!user) {
     return { status: 401, body: { error: 'Brak autoryzacji. Zaloguj się, aby używać generatora.' } };
   }
+
+  const limited = await guardSignedInAi(req, [
+    { key: `image:10m:${user.id}`, windowMs: 10 * 60 * 1000, max: 30 },
+    { key: `image:1d:${user.id}`, windowMs: 24 * 60 * 60 * 1000, max: 180 },
+  ]);
+  if (limited) return limited;
 
   const requestType = body.type ?? 'dish';
   const isCreditedRequest = requestType === 'dish' || requestType === 'enhance';
@@ -721,35 +728,15 @@ export async function handleGenerateImage({ authorization, body = {} }) {
     } = await import('../utils/tokens.js');
 
     const adminClient = getSupabaseAdmin();
-    const { url: supabaseUrl, key: supabaseKey } = getSupabaseServerCredentials();
-
-    const authHeaders = authorization
-      ? { global: { headers: { Authorization: authorization } } }
-      : {};
-
-    const userJwtClient =
-      supabaseUrl && supabaseKey
-        ? createClient(supabaseUrl, supabaseKey, authHeaders)
-        : null;
-
-    // Odczyt profilu: admin (pewny) lub JWT użytkownika
-    const readClient = adminClient || userJwtClient;
-    // Zapis tokenów: wymaga admin LUB poprawnego JWT (global.headers.Authorization!)
-    const writeClient = adminClient || userJwtClient;
-
-    if (!readClient || !writeClient) {
+    if (!adminClient) {
       return {
         status: 503,
-        body: { error: 'Brak konfiguracji Supabase po stronie serwera.' },
+        body: { error: 'Generowanie jest chwilowo niedostępne. Brak konfiguracji serwera.' },
       };
     }
 
-    if (!adminClient) {
-      console.warn(
-        '[generate-image] Brak SUPABASE_SERVICE_ROLE_KEY — debit przez JWT. Dodaj klucz do .env.local.'
-      );
-    }
-
+    const readClient = adminClient;
+    const writeClient = adminClient;
     userClient = writeClient;
 
     const { data: profileRaw, error: profileError } = await readClient
@@ -898,6 +885,7 @@ export default async function handler(req, res) {
   const result = await handleGenerateImage({
     authorization: req.headers.authorization,
     body: req.body || {},
+    req,
   });
   return res.status(result.status).json(result.body);
 }

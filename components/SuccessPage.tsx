@@ -3,7 +3,6 @@ import { CheckCircle, Loader2 } from 'lucide-react';
 import { BRAND_LOGO_SRC } from '../constants';
 import { MENU_GRATIS_COPY } from '../lib/pricingCatalog.js';
 import { confirmPremiumSession } from '../services/stripeService';
-import { authService } from '../services/supabaseService';
 
 interface Props {
   onBack: () => void;
@@ -27,18 +26,12 @@ export const SuccessPage: React.FC<Props> = ({ onBack, onPremiumActivated }) => 
     }
 
     confirmPremiumSession(sessionId)
-      .then(async ({ ok, userId, planType: paidPlan }) => {
+      .then(async ({ ok, planType: paidPlan }) => {
         setPlanType(paidPlan);
-        if (!ok || !userId) return;
-
-        // Fallback tylko dla Premium — Start/tokeny/menu_service ustawia webhook.
-        if (paidPlan === 'premium' || !paidPlan) {
-          const updated = await authService.setPremiumStatus(userId);
-          if (updated && typeof window !== 'undefined') {
-            localStorage.setItem('chefvision_premium', '1');
-          }
-        }
-
+        if (!ok) return;
+        // Plan zapisuje webhook Stripe. Odświeżamy profil, gdy zapis już dojdzie.
+        await onPremiumActivated?.();
+        await new Promise((resolve) => window.setTimeout(resolve, 2000));
         await onPremiumActivated?.();
       })
       .catch((err) => setError(err.message || 'Błąd weryfikacji płatności.'))

@@ -37,6 +37,55 @@ const isRealSupabase = !!SUPABASE_URL && !SUPABASE_URL.includes('placeholder') &
 
 export const supabase = isRealSupabase ? createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 
+/** Kolumny, które wolno pokazać gościowi menu. Reszta profilu zostaje po stronie właściciela. */
+export const PUBLIC_MENU_PROFILE_COLUMNS = [
+  'id',
+  'restaurant_name',
+  'logo_url',
+  'logo_object_position',
+  'logo_scale',
+  'cover_url',
+  'cover_object_position',
+  'cover_scale',
+  'primary_color',
+  'secondary_color',
+  'font_family',
+  'google_place_id',
+  'menu_categories',
+  'menu_category_translations',
+  'feedback_available',
+  'waiter_call_available',
+  'waiter_call_enabled',
+  'hotel_hub_enabled',
+  'restaurant_info_enabled',
+  'restaurant_info',
+  'plan',
+  'subscription_status',
+  'trial_ends_at',
+  'lifetime_purchased_at',
+  'demo_venue',
+  'demo_claimed_at',
+].join(', ');
+
+function menuProfilesViewMissing(message?: string): boolean {
+  if (!message) return false;
+  return /menu_profiles|schema cache|does not exist|could not find the table/i.test(message);
+}
+
+/** Odczyt wyglądu restauracji dla gościa. Nie prosi o e-mail, Stripe, webhook ani PIN. */
+export async function fetchPublicMenuProfile<T = Record<string, unknown>>(
+  userId: string,
+  columns: string = PUBLIC_MENU_PROFILE_COLUMNS,
+): Promise<T | null> {
+  if (!supabase || !userId) return null;
+  const fromView = await supabase.from('menu_profiles').select(columns).eq('id', userId).maybeSingle();
+  if (!fromView.error) return (fromView.data as T) ?? null;
+  if (!menuProfilesViewMissing(fromView.error.message)) return null;
+  const fromTable = await supabase.from('profiles').select(columns).eq('id', userId).maybeSingle();
+  if (fromTable.error || !fromTable.data) return null;
+  return fromTable.data as T;
+}
+
 const LOCAL_STORAGE_KEY = 'chefvision_dishes_v1';
 const LOCAL_BACKDROPS_KEY = 'chefvision_backdrops_v1';
 const USER_GENS_KEY = 'chefvision_user_gens';
@@ -987,32 +1036,16 @@ export const authService = {
       if (!user) return null;
 
       let { data: profileData } = await supabase.from('profiles').select('*').eq('id', user.id).single();
-      
-      // Nowy użytkownik: profil trial (tokeny ustawia trigger SQL lub webhook)
+
+      // Nowy wiersz bez planu i tokenów — te pola ustawia baza, nie przeglądarka.
       if (!profileData) {
-        const trialEnds = new Date();
-        trialEnds.setDate(trialEnds.getDate() + 14);
         const { data: inserted, error: insertError } = await supabase.from('profiles').upsert({
           id: user.id,
-          name: user.email?.split('@')[0] || 'Restauracja',
           email: user.email,
-          plan: 'trial',
-          subscription_status: 'trial',
-          trial_tokens: TRIAL_TOKENS,
-          trial_ends_at: trialEnds.toISOString(),
-          ai_credits: TRIAL_TOKENS,
+          restaurant_name: user.email?.split('@')[0] || 'Restauracja',
         }).select().single();
         if (insertError) {
-          console.warn('[getCurrentProfile] upsert trial profile:', insertError.message);
-          // Kolumny tokenów mogą nie istnieć — minimalny profil trial
-          const { data: fallback } = await supabase.from('profiles').upsert({
-            id: user.id,
-            name: user.email?.split('@')[0] || 'Restauracja',
-            email: user.email,
-            subscription_status: 'trial',
-            ai_credits: TRIAL_TOKENS,
-          }).select().single();
-          profileData = fallback;
+          console.warn('[getCurrentProfile] upsert profile:', insertError.message);
         } else {
           profileData = inserted;
         }
@@ -1024,79 +1057,6 @@ export const authService = {
       const isPremiumFromDb =
         (profileData?.plan === 'premium' && !!profileData?.stripe_subscription_id) ||
         isLifetime;
-
-      // Błędny stan: premium w bazie bez Stripe i bez tokenów → przywróć trial
-      const isBrokenPremium =
-        !isPremiumFromDb &&
-        (profileData?.subscription_status === 'premium' || profileData?.plan === 'premium') &&
-        !profileData?.stripe_subscription_id &&
-        !isLifetime;
-
-      if (isBrokenPremium && profileData) {
-        const trialEnds = new Date();
-        trialEnds.setDate(trialEnds.getDate() + 14);
-        const { data: repaired } = await supabase
-          .from('profiles')
-          .update({
-            plan: 'trial',
-            subscription_status: 'trial',
-            trial_tokens: TRIAL_TOKENS,
-            trial_ends_at: trialEnds.toISOString(),
-            subscription_tokens: 0,
-            ai_credits: TRIAL_TOKENS,
-          })
-          .eq('id', user.id)
-          .select()
-          .single();
-        if (repaired) profileData = repaired;
-      }
-
-      // Trial bez trial_ends_at → w aplikacji trial nigdy nie wygasa (isTrialActive).
-      const isTrialWithoutEndDate =
-        profileData &&
-        (profileData.plan === 'trial' || profileData.subscription_status === 'trial') &&
-        !profileData.trial_ends_at;
-
-      if (isTrialWithoutEndDate && profileData) {
-        const signupAt = user.created_at ? new Date(user.created_at) : new Date();
-        const trialEnds = new Date(signupAt);
-        trialEnds.setDate(trialEnds.getDate() + 14);
-        const { data: repaired } = await supabase
-          .from('profiles')
-          .update({
-            trial_ends_at: trialEnds.toISOString(),
-            trial_tokens: profileData.trial_tokens ?? TRIAL_TOKENS,
-            plan: profileData.plan ?? 'trial',
-            subscription_status: profileData.subscription_status ?? 'trial',
-            ai_credits: profileData.ai_credits ?? profileData.trial_tokens ?? TRIAL_TOKENS,
-          })
-          .eq('id', user.id)
-          .select()
-          .single();
-        if (repaired) profileData = repaired;
-      }
-
-      // Trial po dacie trial_ends_at — zsynchronizuj plan w bazie (inaczej w tabeli zostaje "trial").
-      const isExpiredTrial =
-        profileData &&
-        (profileData.plan === 'trial' || profileData.subscription_status === 'trial') &&
-        profileData.trial_ends_at &&
-        new Date(profileData.trial_ends_at).getTime() <= Date.now() &&
-        !profileData.stripe_subscription_id &&
-        !isLifetimeProfile(profileData);
-
-      if (isExpiredTrial && profileData) {
-        const { data: repaired } = await supabase
-          .from('profiles')
-          .update({
-            plan: 'free',
-            subscription_status: 'free_limited',
-          })
-          .eq('id', user.id)
-          .select()
-          .single();
-        if (repaired) profileData = repaired;
-      }
 
       if (typeof window !== 'undefined') {
         if (isPremiumFromDb) {
@@ -1133,24 +1093,34 @@ export const authService = {
   async getProfileById(id: string): Promise<UserProfile | null> {
     if (!supabase) return null;
     try {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', id)
-        .single();
-      if (error || !data) return null;
-      const mapped = mapProfileTokens(data);
+      const data = await fetchPublicMenuProfile<{
+        id: string;
+        restaurant_name?: string | null;
+        plan?: string | null;
+        subscription_status?: string | null;
+        trial_ends_at?: string | null;
+        lifetime_purchased_at?: string | null;
+      }>(id, 'id, restaurant_name, plan, subscription_status, trial_ends_at, lifetime_purchased_at');
+      if (!data) return null;
+      const row: Record<string, unknown> = { ...data };
+      if (
+        (row.plan === 'premium' || row.plan === 'start' || row.subscription_status === 'premium' || row.subscription_status === 'start')
+        && !row.lifetime_purchased_at
+      ) {
+        row.stripe_subscription_id = 'linked';
+      }
+      const mapped = mapProfileTokens(row);
       return {
         id: data.id,
-        name: data.name,
-        email: data.email,
+        name: data.restaurant_name || 'Restauracja',
+        email: '',
         subscriptionStatus: mapped.subscriptionStatus as SubscriptionStatus,
         plan: mapped.plan as UserProfile['plan'],
-        generationsUsed: data.generations_used ?? 0,
+        generationsUsed: 0,
         credits: mapped.credits,
         tokens: mapped.tokens,
         trialEndsAt: mapped.trialEndsAt,
-        isLifetime: isLifetimeProfile(data),
+        isLifetime: isLifetimeProfile(row),
       };
     } catch (e) {
       console.error('Błąd pobierania profilu po ID:', e);
@@ -1199,19 +1169,4 @@ export const authService = {
     }
     if (supabase) await supabase.auth.signOut();
   },
-
-  /** Ustawia status Premium w profilu (wywołaj po potwierdzeniu płatności Stripe). */
-  async setPremiumStatus(userId: string): Promise<boolean> {
-    if (!supabase) return false;
-    const { error } = await supabase
-      .from('profiles')
-      .update({
-        plan: 'premium',
-        subscription_status: 'premium',
-        subscription_tokens: SUBSCRIPTION_TOKENS,
-        tokens_reset_at: new Date().toISOString(),
-      })
-      .eq('id', userId);
-    return !error;
-  }
 };

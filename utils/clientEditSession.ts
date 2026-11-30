@@ -21,7 +21,8 @@ export type ClientEditTab =
   | 'settings-feedback'
   | 'settings-waiter'
   | 'settings-promo'
-  | 'settings-subscription';
+  | 'settings-subscription'
+  | 'settings-help';
 
 const CLIENT_EDIT_TABS: readonly ClientEditTab[] = [
   'kuchnia',
@@ -42,6 +43,7 @@ const CLIENT_EDIT_TABS: readonly ClientEditTab[] = [
   'settings-waiter',
   'settings-promo',
   'settings-subscription',
+  'settings-help',
 ];
 
 const MENU_STATUSES: readonly MenuServiceStatus[] = [

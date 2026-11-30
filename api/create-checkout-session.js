@@ -1,8 +1,15 @@
 import { createCheckoutSession, getStripeClient } from '../lib/stripe/createCheckoutSession.js';
+import { checkoutReturnUrl, requireCheckoutUser } from '../lib/stripe/requireCheckoutUser.js';
 import {
   createFreeImplementationOrder,
   isFreeImplementationPlan,
 } from '../lib/implementationOffer.js';
+
+function appBaseUrl() {
+  return process.env.VERCEL_URL
+    ? `https://${process.env.VERCEL_URL}`
+    : process.env.BASE_URL || 'http://localhost:3000';
+}
 
 export async function handleCreateCheckoutSession(req) {
   const { userId, successUrl, cancelUrl, planType } = req.body || {};
@@ -12,11 +19,18 @@ export async function handleCreateCheckoutSession(req) {
     return createFreeImplementationOrder({ authorization, planType });
   }
 
+  const auth = await requireCheckoutUser(authorization);
+  if (!auth.ok) return { status: auth.status, body: { error: auth.error } };
+  if (userId && userId !== auth.user.id) {
+    return { status: 403, body: { error: 'Sesja płatności nie pasuje do zalogowanego konta.' } };
+  }
+
+  const baseUrl = appBaseUrl();
   const result = await createCheckoutSession({
     stripe: getStripeClient(),
-    userId,
-    successUrl,
-    cancelUrl,
+    userId: auth.user.id,
+    successUrl: checkoutReturnUrl(successUrl, `${baseUrl}/success?session_id={CHECKOUT_SESSION_ID}`),
+    cancelUrl: checkoutReturnUrl(cancelUrl, `${baseUrl}/#/cennik`),
     planType,
   });
   if (!result.ok) {
@@ -26,13 +40,17 @@ export async function handleCreateCheckoutSession(req) {
 }
 
 export async function handleConfirmPremium(req) {
+  const authorization = req.headers?.authorization || req.headers?.Authorization;
+  const auth = await requireCheckoutUser(authorization);
+  if (!auth.ok) return { status: auth.status, body: { error: auth.error } };
+
   const stripe = getStripeClient();
   if (!stripe) {
     return { status: 503, body: { error: 'Stripe nie jest skonfigurowany.' } };
   }
 
   const sessionId = req.query?.session_id;
-  if (!sessionId) {
+  if (!sessionId || typeof sessionId !== 'string') {
     return { status: 400, body: { error: 'Brak session_id.' } };
   }
 
@@ -41,9 +59,12 @@ export async function handleConfirmPremium(req) {
     if (session.payment_status !== 'paid') {
       return { status: 400, body: { error: 'Płatność nie została zakończona.' } };
     }
-    const userId = session.client_reference_id || session.metadata?.userId || null;
+    const paidFor = session.client_reference_id || session.metadata?.userId || null;
+    if (!paidFor || paidFor !== auth.user.id) {
+      return { status: 403, body: { error: 'Ta płatność należy do innego konta.' } };
+    }
     const planType = session.metadata?.planType || null;
-    return { status: 200, body: { ok: true, userId, planType } };
+    return { status: 200, body: { ok: true, planType } };
   } catch (e) {
     console.error('Stripe confirm-premium:', e);
     return { status: 500, body: { error: e.message || 'Błąd weryfikacji sesji.' } };

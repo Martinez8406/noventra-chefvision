@@ -18,9 +18,8 @@ W **Storage** → **Policies** dla bucketu `food-images` dodaj:
 - **Policy name:** `Users can upload dish images`
 - **Allowed operation:** INSERT
 - **Target roles:** authenticated (lub anon, jeśli chcesz upload bez logowania)
-- **Policy definition (USING):** np. `true` (wszyscy zalogowani) albo:
-  - `bucket_id = 'food-images' AND (storage.foldername(name))[1] = auth.uid()::text`  
-  – wtedy użytkownik może wgrywać tylko do folderu ze swoim `userId`.
+- **Policy definition:** tylko własny folder. Nie używaj `true` — wtedy każdy zalogowany kasuje cudze pliki.
+  - `bucket_id = 'food-images' AND (storage.foldername(name))[1] = auth.uid()::text`
 
 Przykład w SQL (Supabase → SQL Editor):
 
@@ -39,6 +38,27 @@ CREATE POLICY "Public read food-images"
 ON storage.objects FOR SELECT
 TO public
 USING (bucket_id = 'food-images');
+
+-- Usuwanie i podmiana tylko własnego folderu
+CREATE POLICY "Users can delete own dish images"
+ON storage.objects FOR DELETE
+TO authenticated
+USING (
+  bucket_id = 'food-images'
+  AND (storage.foldername(name))[1] = auth.uid()::text
+);
+
+CREATE POLICY "Users can update own dish images"
+ON storage.objects FOR UPDATE
+TO authenticated
+USING (
+  bucket_id = 'food-images'
+  AND (storage.foldername(name))[1] = auth.uid()::text
+)
+WITH CHECK (
+  bucket_id = 'food-images'
+  AND (storage.foldername(name))[1] = auth.uid()::text
+);
 ```
 
 ### SELECT (odczyt) – publiczny

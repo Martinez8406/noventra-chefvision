@@ -22,7 +22,7 @@ export async function handleTranslate({ req, authorization, body = {} }) {
   }
 
   if (target === 'dish') {
-    return handleTranslateDish({ authorization, body });
+    return handleTranslateDish({ authorization, body, req });
   }
   if (target === 'category') {
     return handleTranslateCategory({ req, body });

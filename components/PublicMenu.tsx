@@ -7,7 +7,7 @@ import { PublicHotelHub } from './PublicHotelHub';
 import { PublicRestaurantInfo } from './PublicRestaurantInfo';
 import { PublicMenuModeTabs } from './PublicMenuModeTabs';
 import { MenuLanguageSwitcher } from './MenuLanguageSwitcher';
-import { supabase } from '../services/supabaseService';
+import { fetchPublicMenuProfile, supabase } from '../services/supabaseService';
 import { hotelHubDb } from '../services/hotelHubService';
 import { restaurantInfoDb } from '../services/restaurantInfoService';
 import { emptyRestaurantInfoContent } from '../utils/restaurantInfo';
@@ -345,39 +345,9 @@ export const PublicMenu: React.FC<Props> = ({
     }
 
     let cancelled = false;
-    supabase
-      .from('profiles')
-      .select('logo_url, logo_object_position, logo_scale, cover_url, cover_object_position, cover_scale, primary_color, secondary_color, font_family, restaurant_name, google_place_id, menu_categories, menu_category_translations, feedback_available, waiter_call_available, waiter_call_enabled, hotel_hub_enabled, plan, subscription_status, trial_ends_at, stripe_subscription_id')
-      .eq('id', userId)
-      .single()
-      .then(({ data, error: profileError }) => {
-        if (cancelled) return;
-        if (profileError) {
-          return supabase
-            .from('profiles')
-            .select('logo_url, cover_url, primary_color, secondary_color, font_family, restaurant_name, google_place_id, menu_categories, menu_category_translations')
-            .eq('id', userId)
-            .single()
-            .then(({ data: fallback }) => {
-              if (cancelled) return;
-              if (fallback?.logo_url) setLogoUrl(fallback.logo_url);
-              if (fallback?.cover_url) setCoverUrl(fallback.cover_url);
-              if (fallback?.primary_color) setPrimaryColor(fallback.primary_color);
-              if (fallback?.secondary_color) setSecondaryColor(fallback.secondary_color);
-              if (fallback?.font_family) setFontFamily(fallback.font_family);
-              if (fallback?.restaurant_name) setRestaurantName(fallback.restaurant_name);
-              setGooglePlaceId(fallback?.google_place_id?.trim() || null);
-              setFeedbackAvailable(false);
-              setWaiterCallAvailable(false);
-              setPairingsAvailable(false);
-              if (Array.isArray((fallback as { menu_categories?: unknown })?.menu_categories)) {
-                const list = (fallback as { menu_categories: unknown[] }).menu_categories
-                  .map((x) => String(x).trim())
-                  .filter(Boolean);
-                setProfileMenuCategories(list);
-              }
-            });
-        }
+    fetchPublicMenuProfile<Record<string, any>>(userId)
+      .then((data) => {
+        if (cancelled || !data) return;
         if (data?.logo_url) setLogoUrl(data.logo_url);
         setLogoObjectPosition(normalizeLogoPosition(data?.logo_object_position));
         setLogoScale(normalizeLogoScale(data?.logo_scale));
@@ -424,16 +394,12 @@ export const PublicMenu: React.FC<Props> = ({
       return;
     }
     let cancelled = false;
-    supabase
-      .from('profiles')
-      .select('demo_venue, demo_claimed_at')
-      .eq('id', userId)
-      .maybeSingle()
-      .then(({ data, error }) => {
-        if (cancelled || error) {
-          if (!cancelled) setDemoClaimable(false);
-          return;
-        }
+    fetchPublicMenuProfile<{ demo_venue?: boolean; demo_claimed_at?: string | null }>(
+      userId,
+      'demo_venue, demo_claimed_at',
+    )
+      .then((data) => {
+        if (cancelled) return;
         setDemoClaimable(data?.demo_venue === true && !data?.demo_claimed_at);
       });
     return () => {

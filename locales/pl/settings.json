@@ -26,6 +26,10 @@
       "title": "Klub gości Premium",
       "description": "Klub gości Premium, zebrane e-maile, jednorazowe kody i widok Verify dla kelnerów. Kelner nie widzi e-maili ani panelu restauracji."
     },
+    "help": {
+      "title": "Pomoc",
+      "description": "Krótkie odpowiedzi, jak dodać zdjęcie, tło i pokazać danie gościom."
+    },
     "subscription": {
       "title": "Zarządzaj subskrypcją",
       "description": "Twój plan, płatności Stripe oraz przejście na Premium."

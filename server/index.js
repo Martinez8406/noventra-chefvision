@@ -23,7 +23,7 @@ import {
   handleRedeemPromo,
 } from '../lib/promoHttp.js';
 import { handleStripeWebhook, readStripeWebhookBody } from '../lib/stripe/webhook.js';
-import { handleCreateCheckoutSession } from '../api/create-checkout-session.js';
+import { handleConfirmPremium, handleCreateCheckoutSession } from '../api/create-checkout-session.js';
 import { createBillingPortalSession } from '../lib/stripe/createBillingPortalSession.js';
 import { getStripeClient } from '../lib/stripe/createCheckoutSession.js';
 
@@ -118,9 +118,9 @@ app.get('/api/lifetime-offer', (_req, res) => {
 });
 
 app.post('/api/create-billing-portal-session', async (req, res) => {
-  const { userId, returnUrl } = req.body || {};
+  const { returnUrl } = req.body || {};
   const result = await createBillingPortalSession({
-    userId,
+    authorization: req.headers.authorization,
     returnUrl: returnUrl || BASE_URL,
   });
   if (!result.ok) {
@@ -130,25 +130,8 @@ app.post('/api/create-billing-portal-session', async (req, res) => {
 });
 
 app.get('/api/confirm-premium', async (req, res) => {
-  if (!stripe) {
-    return res.status(503).json({ error: 'Stripe nie jest skonfigurowany.' });
-  }
-  const sessionId = req.query.session_id;
-  if (!sessionId) {
-    return res.status(400).json({ error: 'Brak session_id.' });
-  }
-  try {
-    const session = await stripe.checkout.sessions.retrieve(sessionId);
-    if (session.payment_status !== 'paid') {
-      return res.status(400).json({ error: 'Płatność nie została zakończona.' });
-    }
-    const userId = session.client_reference_id || session.metadata?.userId || null;
-    const planType = session.metadata?.planType || null;
-    return res.json({ ok: true, userId, planType });
-  } catch (e) {
-    console.error('Stripe confirm-premium:', e);
-    return res.status(500).json({ error: e.message || 'Błąd weryfikacji sesji.' });
-  }
+  const { status, body } = await handleConfirmPremium(req);
+  return res.status(status).json(body);
 });
 
 app.post('/api/generate-image', async (req, res) => {
@@ -158,6 +141,7 @@ app.post('/api/generate-image', async (req, res) => {
     const result = await handleGenerateImage({
       authorization: req.headers.authorization,
       body: req.body || {},
+      req,
     });
     try {
       const payload = JSON.stringify(result.body);

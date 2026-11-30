@@ -26,6 +26,10 @@
       "title": "Premium Guest Club",
       "description": "Premium Guest Club, collected emails, one-time codes, and the waiter Verify view. Waiters never see emails or the restaurant dashboard."
     },
+    "help": {
+      "title": "Help",
+      "description": "Short answers for adding a photo, a backdrop, and showing a dish to guests."
+    },
     "subscription": {
       "title": "Manage subscription",
       "description": "Your plan, Stripe billing, and upgrading to Premium."
