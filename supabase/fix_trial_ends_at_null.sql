@@ -34,13 +34,13 @@ where p.id = u.id
   and (p.plan = 'trial' or p.subscription_status = 'trial')
   and p.trial_ends_at is null;
 
--- 3) Opcjonalnie: jedno konto (odkomentuj i zmień e-mail)
+-- 3) Opcjonalnie: jedno konto (odkomentuj i zamień 'user@example.com' na e-mail konta)
 /*
 update public.profiles p
 set trial_ends_at = u.created_at + interval '14 days'
 from auth.users u
 where p.id = u.id
-  and u.email = 'cityplacebistro@gmail.com';
+  and u.email = 'user@example.com';
 */
 
 -- 4) Wygasłe triale → plan darmowy w tabeli profiles (trial_ends_at < teraz)
@@ -73,14 +73,14 @@ where p.id = u.id
   and p.trial_ends_at < now()
   and p.stripe_subscription_id is null;
 
--- Jedno konto (np. jankoniuszko@interia.pl):
+-- Jedno konto (zamień 'user@example.com' na e-mail konta):
 update public.profiles p
 set
   plan = 'free',
   subscription_status = 'free_limited'
 from auth.users u
 where p.id = u.id
-  and u.email = 'jankoniuszko@interia.pl'
+  and u.email = 'user@example.com'
   and p.trial_ends_at < now()
   and p.stripe_subscription_id is null;
 */
@@ -88,4 +88,4 @@ where p.id = u.id
 commit;
 
 -- Weryfikacja:
--- select u.email, p.trial_ends_at, p.plan from auth.users u join profiles p on p.id = u.id where u.email = 'cityplacebistro@gmail.com';
+-- select u.email, p.trial_ends_at, p.plan from auth.users u join profiles p on p.id = u.id where u.email = 'user@example.com';
