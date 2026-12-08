@@ -1,5 +1,6 @@
--- Naprawa konta: trial 50 tokenów / 14 dni (np. martinteam400@gmail.com)
--- Uruchom w Supabase → SQL Editor. Zamień e-mail na swój.
+-- Naprawa konta: trial 50 tokenów / 14 dni.
+-- Usage: replace 'user@example.com' with the account email, then run in
+-- Supabase → SQL Editor. Do not commit a real address.
 
 begin;
 
@@ -16,6 +17,6 @@ set
   generations_used = 0
 from auth.users u
 where p.id = u.id
-  and u.email = 'martinteam400@gmail.com';
+  and u.email = 'user@example.com';
 
 commit;

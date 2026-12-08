@@ -13,9 +13,20 @@ dist-ssr
 
 # Pliki ze zmiennymi środowiskowymi (zawierają wrażliwe dane)
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 *.local
+
+# Build output and caches
+.next
+out
+build
+.vite
+.turbo
+.cache
+.parcel-cache
+*.tsbuildinfo
+coverage
 
 # Editor directories and files
 .vscode/*

@@ -12,7 +12,7 @@ function check(name, fn) {
   }
 }
 
-const preview = 'https://noventra-chefvision-git-c-d39cd7-koniuszkomarcin-4155s-projects.vercel.app';
+const preview = 'https://chefvision-git-preview.vercel.app';
 
 check('current origin keeps a path so the Vercel glob can match', () => {
   assert.equal(buildAuthRedirectUrl({ origin: preview }), `${preview}/`);
