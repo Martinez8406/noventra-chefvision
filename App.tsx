@@ -15,6 +15,7 @@ import { RestaurantInfoManager } from './components/RestaurantInfoManager';
 import { PromotionsManager } from './components/PromotionsManager';
 import { AdminMenuOrdersPanel } from './components/AdminMenuOrdersPanel';
 import { AdminFlyerOrdersPanel } from './components/AdminFlyerOrdersPanel';
+import { AdminReelOrdersPanel } from './components/AdminReelOrdersPanel';
 import { AdminPremiumClientsPanel } from './components/AdminPremiumClientsPanel';
 import { DemoVenuesPanel, type DemoVenueSummary } from './components/DemoVenuesPanel';
 import { WaiterCallSettings } from './components/WaiterCallSettings';
@@ -1447,6 +1448,7 @@ const App: React.FC = () => {
               <AdminMenuOrdersPanel onManageClient={(order) => void enterClientManageMode(order)} />
               <AdminPremiumClientsPanel onOpenClient={(client) => void openPremiumClientAccount(client)} />
               <AdminFlyerOrdersPanel />
+              <AdminReelOrdersPanel />
             </>
           )}
           {activeTab === 'hotel-hub' && (
@@ -1560,6 +1562,7 @@ const App: React.FC = () => {
           onClose={() => setSelectedDishId(null)} 
           onSave={handleUpdateDish}
           userId={workingUserId ?? undefined}
+          showReels={Boolean(currentUser) && !managingClient && session?.user?.id !== 'demo'}
         />
       )}
 

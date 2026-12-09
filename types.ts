@@ -170,6 +170,43 @@ export type MenuServiceStatus = 'pending' | 'paid' | 'in_progress' | 'done' | 'c
 /** Status płatnego zlecenia ulotki QR (ten sam cykl co menu). */
 export type FlyerServiceStatus = MenuServiceStatus;
 
+/** Status zlecenia rolki na social media (Premium). */
+export type ReelOrderStatus = 'requested' | 'in_progress' | 'done' | 'cancelled';
+
+/** Zlecenie rolki widziane przez klienta. */
+export interface ReelOrder {
+  id: string;
+  dishId: string | null;
+  dishName: string;
+  dishImageUrl: string | null;
+  status: ReelOrderStatus;
+  /** Publiczny adres gotowego MP4 (gdy status = done). */
+  videoUrl: string | null;
+  /** Gotowy opis posta do skopiowania. */
+  caption: string | null;
+  completedAt: string | null;
+  createdAt: string;
+}
+
+/** Limit rolek klienta w bieżącym miesiącu. */
+export interface ReelQuota {
+  canOrder: boolean;
+  limit: number;
+  used: number;
+  remaining: number;
+}
+
+/** Zlecenie rolki w panelu admina (z danymi dania do napisania lektora). */
+export interface AdminReelOrder extends ReelOrder {
+  clientUserId: string;
+  clientName: string;
+  clientEmail: string | null;
+  dishDescription: string | null;
+  dishIngredients: string[];
+  dishPrice: string | null;
+  videoPath: string | null;
+}
+
 export interface MenuServiceOrder {
   id: string;
   clientUserId: string;

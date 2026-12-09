@@ -3,6 +3,7 @@ import { handleCreateClientAccount } from '../lib/createClientAccount.js';
 import { handleNotifyNewUser } from '../lib/notifyNewUser.js';
 import { handleDemoVenues } from '../lib/demoVenue.js';
 import { handleImportMenu } from '../lib/menuImport/handleImportMenu.js';
+import { handleReelOrders } from '../lib/reelOrders.js';
 
 function queryValue(req, key) {
   const value = req.query?.[key];
@@ -28,6 +29,23 @@ export default async function handler(req, res) {
       return res.status(result.status).json(result.body);
     } catch (err) {
       console.error('[import-menu] unhandled', err);
+      return res.status(500).json({ error: err?.message || 'Błąd serwera.' });
+    }
+  }
+
+  if (route === 'reel-orders' || url.includes('/api/reel-orders')) {
+    if (req.method !== 'GET' && req.method !== 'POST') {
+      return res.status(405).json({ error: 'Method not allowed' });
+    }
+    try {
+      const result = await handleReelOrders({
+        method: req.method,
+        authorization,
+        body: req.body || {},
+      });
+      return res.status(result.status).json(result.body);
+    } catch (err) {
+      console.error('[reel-orders] unhandled', err);
       return res.status(500).json({ error: err?.message || 'Błąd serwera.' });
     }
   }
