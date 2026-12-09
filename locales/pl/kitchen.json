@@ -93,6 +93,16 @@
     "caption": "Opis posta",
     "copyCaption": "Kopiuj opis",
     "copied": "Skopiowano",
-    "orderAnother": "Zamów kolejną rolkę z tym daniem"
+    "orderAnother": "Zamów kolejną rolkę z tym daniem",
+    "turnaround": "Rolka będzie gotowa w ciągu 2 dni roboczych.",
+    "weekendTip": "Planujesz rolkę na weekend? Zamów do środy.",
+    "dueAt": "Przewidywany termin: {{date}}",
+    "noteLabel": "Co podkreślić w rolce? (opcjonalnie)",
+    "notePlaceholder": "np. nowość w karcie, dostępne do końca grudnia",
+    "moodLabel": "Klimat rolki (opcjonalnie)",
+    "moodHint": "Muzyka i tempo lektora. Bez wyboru dobierzemy sami.",
+    "mood": {"spokojna": "Spokojna", "energiczna": "Energiczna"},
+    "yourNote": "Twoje uwagi: {{note}}",
+    "yourMood": "Klimat: {{mood}}"
   }
 }

@@ -22,6 +22,11 @@ create table if not exists public.reel_orders (
   dish_description text null,
   dish_ingredients text[] not null default '{}',
   dish_price text null,
+  -- Od klienta: co podkreślić w rolce (max 200 znaków) i klimat (muzyka + tempo lektora).
+  client_note text null check (char_length(client_note) <= 200),
+  mood text null check (mood in ('spokojna', 'energiczna')),
+  -- Obiecany termin: 2 dni robocze od zamówienia (liczy API).
+  due_at timestamptz null,
   status text not null default 'requested'
     check (status in ('requested', 'in_progress', 'done', 'cancelled')),
   video_path text null,
@@ -30,6 +35,14 @@ create table if not exists public.reel_orders (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- Gdyby tabela powstała z wcześniejszej wersji tego pliku — dołóż nowe kolumny.
+alter table public.reel_orders
+  add column if not exists client_note text null check (char_length(client_note) <= 200);
+alter table public.reel_orders
+  add column if not exists mood text null check (mood in ('spokojna', 'energiczna'));
+alter table public.reel_orders
+  add column if not exists due_at timestamptz null;
 
 create index if not exists reel_orders_client_created_idx
   on public.reel_orders (client_user_id, created_at desc);

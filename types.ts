@@ -173,12 +173,20 @@ export type FlyerServiceStatus = MenuServiceStatus;
 /** Status zlecenia rolki na social media (Premium). */
 export type ReelOrderStatus = 'requested' | 'in_progress' | 'done' | 'cancelled';
 
+/** Klimat rolki wybrany przez klienta (muzyka + tempo lektora). null = decyduje realizator. */
+export type ReelMood = 'spokojna' | 'energiczna';
+
 /** Zlecenie rolki widziane przez klienta. */
 export interface ReelOrder {
   id: string;
   dishId: string | null;
   dishName: string;
   dishImageUrl: string | null;
+  /** Co klient chce podkreślić (max 200 znaków). */
+  note: string | null;
+  mood: ReelMood | null;
+  /** Obiecany termin (2 dni robocze od zamówienia). */
+  dueAt: string | null;
   status: ReelOrderStatus;
   /** Publiczny adres gotowego MP4 (gdy status = done). */
   videoUrl: string | null;

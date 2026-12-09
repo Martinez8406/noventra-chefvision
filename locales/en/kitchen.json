@@ -93,6 +93,16 @@
     "caption": "Post caption",
     "copyCaption": "Copy caption",
     "copied": "Copied",
-    "orderAnother": "Order another reel of this dish"
+    "orderAnother": "Order another reel of this dish",
+    "turnaround": "Your reel will be ready within 2 business days.",
+    "weekendTip": "Planning a reel for the weekend? Order by Wednesday.",
+    "dueAt": "Expected by: {{date}}",
+    "noteLabel": "What should the reel highlight? (optional)",
+    "notePlaceholder": "e.g. new on the menu, available until the end of December",
+    "moodLabel": "Reel mood (optional)",
+    "moodHint": "Music and voice-over pace. Leave it empty and we'll choose.",
+    "mood": {"spokojna": "Calm", "energiczna": "Upbeat"},
+    "yourNote": "Your notes: {{note}}",
+    "yourMood": "Mood: {{mood}}"
   }
 }

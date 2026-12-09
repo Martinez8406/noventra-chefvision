@@ -2,7 +2,7 @@
 // Uruchom: npm run test:reels
 import assert from 'assert';
 import { setSupabaseAdminForTests } from '../lib/stripe/supabaseAdmin.js';
-import { buildReelOrderMessage, handleReelOrders, startOfMonthIso } from '../lib/reelOrders.js';
+import { addBusinessDays, buildReelOrderMessage, handleReelOrders, startOfMonthIso } from '../lib/reelOrders.js';
 
 process.env.DISCORD_WEBHOOK_URL = ''; // bez prawdziwych powiadomień
 
@@ -172,11 +172,57 @@ await check('limit 4 w miesiącu; anulowane i zeszłomiesięczne się nie liczą
   assert.strictEqual(g.body.orders.length, 6);
 });
 
+await check('uwagi i klimat trafiają do zlecenia, termin = 2 dni robocze', async () => {
+  const db = makeDb();
+  setSupabaseAdminForTests(db);
+  const r = await handleReelOrders({
+    method: 'POST',
+    authorization: AUTH,
+    body: { dishId: DISH, note: '  Nowość <b>w karcie</b>,\n do końca grudnia  ', mood: 'energiczna' },
+  });
+  assert.strictEqual(r.status, 200, JSON.stringify(r.body));
+  const row = db.tables.reel_orders[0];
+  assert.strictEqual(row.client_note, 'Nowość w karcie, do końca grudnia');
+  assert.strictEqual(row.mood, 'energiczna');
+  assert.ok(row.due_at && Date.parse(row.due_at) > Date.now() + 47 * 3600 * 1000);
+  assert.strictEqual(r.body.order.note, 'Nowość w karcie, do końca grudnia');
+  assert.strictEqual(r.body.order.mood, 'energiczna');
+});
+
+await check('uwagi przycięte do 200 znaków, zły klimat → 400, brak klimatu → null', async () => {
+  const db = makeDb();
+  setSupabaseAdminForTests(db);
+  const bad = await handleReelOrders({ method: 'POST', authorization: AUTH, body: { dishId: DISH, mood: 'disco' } });
+  assert.strictEqual(bad.status, 400);
+  const ok = await handleReelOrders({ method: 'POST', authorization: AUTH, body: { dishId: DISH, note: 'x'.repeat(500) } });
+  assert.strictEqual(ok.status, 200);
+  assert.strictEqual(db.tables.reel_orders[0].client_note.length, 200);
+  assert.strictEqual(db.tables.reel_orders[0].mood, null);
+});
+
+await check('dni robocze pomijają weekend (czas polski)', async () => {
+  const iso = (s) => addBusinessDays(new Date(s), 2).toISOString();
+  // pon 12:00 → śr 12:00
+  assert.strictEqual(iso('2026-12-07T11:00:00Z'), '2026-12-09T11:00:00.000Z');
+  // pt 20:00 → wt 20:00
+  assert.strictEqual(iso('2026-12-11T19:00:00Z'), '2026-12-15T19:00:00.000Z');
+  // sob 10:00 → wt 10:00
+  assert.strictEqual(iso('2026-12-12T09:00:00Z'), '2026-12-15T09:00:00.000Z');
+  // czw 23:30 czasu PL (22:30 UTC) → pon 23:30 PL
+  assert.strictEqual(iso('2026-12-10T22:30:00Z'), '2026-12-14T22:30:00.000Z');
+});
+
 await check('wiadomość na Discord', async () => {
-  const msg = buildReelOrderMessage({ restaurantName: 'Bistro', email: 'k@example.com', dishName: 'Pierogi', used: 2, limit: 4 });
+  const msg = buildReelOrderMessage({
+    restaurantName: 'Bistro', email: 'k@example.com', dishName: 'Pierogi', used: 2, limit: 4,
+    note: 'nowość', mood: 'spokojna', dueAt: '2026-12-15T19:00:00Z',
+  });
   assert.match(msg, /ROLKA/);
   assert.match(msg, /Danie: Pierogi/);
   assert.match(msg, /2\/4/);
+  assert.match(msg, /Klimat: spokojna/);
+  assert.match(msg, /Co podkreślić: nowość/);
+  assert.match(msg, /Termin: .*15\.12.*20:00/);
 });
 
 setSupabaseAdminForTests(null);

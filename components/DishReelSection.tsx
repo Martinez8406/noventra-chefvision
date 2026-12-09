@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, Clapperboard, Copy, Download, Loader2 } from 'lucide-react';
-import type { ReelOrder, ReelQuota } from '../types';
+import type { ReelMood, ReelOrder, ReelQuota } from '../types';
 import { reelOrders } from '../services/reelOrdersService';
 
 interface Props {
@@ -10,6 +10,9 @@ interface Props {
   /** Czy danie ma ZAPISANE zdjęcie (rolka powstaje z danych w bazie). */
   hasSavedPhoto: boolean;
 }
+
+const NOTE_MAX = 200;
+const MOODS: ReelMood[] = ['spokojna', 'energiczna'];
 
 const STATUS_CLASS: Record<ReelOrder['status'], string> = {
   requested: 'bg-amber-50 text-amber-800 border-amber-200',
@@ -56,6 +59,9 @@ export const DishReelSection: React.FC<Props> = ({ dishId, dishName, hasSavedPho
   const [downloading, setDownloading] = useState(false);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState('');
+  const [mood, setMood] = useState<ReelMood | null>(null);
+  const locale = i18n.language === 'en' ? 'en-GB' : 'pl-PL';
 
   const reload = useCallback(async () => {
     try {
@@ -86,7 +92,9 @@ export const DishReelSection: React.FC<Props> = ({ dishId, dishName, hasSavedPho
     setBusy(true);
     setError(null);
     try {
-      await reelOrders.request(dishId);
+      await reelOrders.request(dishId, { note, mood });
+      setNote('');
+      setMood(null);
       await reload();
     } catch (e) {
       setError(e instanceof Error ? e.message : t('reels.loadFailed'));
@@ -145,10 +153,28 @@ export const DishReelSection: React.FC<Props> = ({ dishId, dishName, hasSavedPho
             </span>
             <span className="text-[11px] text-slate-400">
               {t('reels.orderedAt', {
-                date: new Date(latest.createdAt).toLocaleDateString(i18n.language === 'en' ? 'en-GB' : 'pl-PL'),
+                date: new Date(latest.createdAt).toLocaleDateString(locale),
               })}
             </span>
           </div>
+
+          {isOpen && latest.dueAt && (
+            <p className="text-xs font-bold text-slate-700">
+              {t('reels.dueAt', {
+                date: new Date(latest.dueAt).toLocaleDateString(locale, {
+                  weekday: 'long',
+                  day: '2-digit',
+                  month: '2-digit',
+                }),
+              })}
+            </p>
+          )}
+          {(latest.note || latest.mood) && (
+            <div className="text-[11px] text-slate-500 space-y-0.5">
+              {latest.mood && <p>{t('reels.yourMood', { mood: t(`reels.mood.${latest.mood}`) })}</p>}
+              {latest.note && <p>{t('reels.yourNote', { note: latest.note })}</p>}
+            </div>
+          )}
 
           {latest.status === 'done' && latest.videoUrl && (
             <div className="space-y-3">
@@ -197,6 +223,45 @@ export const DishReelSection: React.FC<Props> = ({ dishId, dishName, hasSavedPho
 
       {!isOpen && (
         <>
+          {quota.remaining > 0 && hasSavedPhoto && (
+            <div className="space-y-3">
+              <label className="block">
+                <span className="text-[11px] font-bold text-slate-600">{t('reels.noteLabel')}</span>
+                <textarea
+                  value={note}
+                  maxLength={NOTE_MAX}
+                  onChange={(e) => setNote(e.target.value)}
+                  rows={2}
+                  placeholder={t('reels.notePlaceholder')}
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:ring-4 focus:ring-amber-500/10 resize-none"
+                />
+                <span className="block text-right text-[10px] text-slate-400">
+                  {note.length}/{NOTE_MAX}
+                </span>
+              </label>
+              <div>
+                <span className="text-[11px] font-bold text-slate-600">{t('reels.moodLabel')}</span>
+                <div className="mt-1 flex gap-2">
+                  {MOODS.map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      aria-pressed={mood === m}
+                      onClick={() => setMood((cur) => (cur === m ? null : m))}
+                      className={`flex-1 rounded-xl border-2 px-3 py-2 text-xs font-bold transition-colors ${
+                        mood === m
+                          ? 'border-amber-500 bg-amber-50 text-amber-800'
+                          : 'border-slate-100 bg-white text-slate-500 hover:border-slate-200'
+                      }`}
+                    >
+                      {t(`reels.mood.${m}`)}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-1 text-[10px] text-slate-400">{t('reels.moodHint')}</p>
+              </div>
+            </div>
+          )}
           <button
             type="button"
             onClick={() => void order()}
@@ -213,6 +278,11 @@ export const DishReelSection: React.FC<Props> = ({ dishId, dishName, hasSavedPho
                 ? `${t('reels.remaining', { remaining: quota.remaining, limit: quota.limit })} · ${t('reels.savedDataHint')}`
                 : t('reels.limitReached', { limit: quota.limit })}
           </p>
+          {quota.remaining > 0 && hasSavedPhoto && (
+            <p className="text-[11px] text-slate-500 leading-relaxed">
+              {t('reels.turnaround')} {t('reels.weekendTip')}
+            </p>
+          )}
         </>
       )}
 

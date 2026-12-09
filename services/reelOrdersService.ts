@@ -3,13 +3,17 @@
 // Admin/staff: czyta i aktualizuje tabelę reel_orders bezpośrednio (RLS: is_platform_staff),
 // gotowy MP4 wgrywa do bucketu `reels`.
 import { supabase } from './supabaseService';
-import type { AdminReelOrder, ReelOrder, ReelOrderStatus, ReelQuota } from '../types';
+import type { AdminReelOrder, ReelMood, ReelOrder, ReelOrderStatus, ReelQuota } from '../types';
 
 const REELS_BUCKET = 'reels';
 
 function publicVideoUrl(path: string | null | undefined): string | null {
   if (!path || !supabase) return null;
   return supabase.storage.from(REELS_BUCKET).getPublicUrl(path).data.publicUrl || null;
+}
+
+function normalizeMood(raw: unknown): ReelMood | null {
+  return raw === 'spokojna' || raw === 'energiczna' ? raw : null;
 }
 
 function normalizeStatus(raw: unknown): ReelOrderStatus {
@@ -30,6 +34,9 @@ function mapClientOrder(row: any): ReelOrder {
     dishId: row.dishId ?? null,
     dishName: row.dishName ?? '',
     dishImageUrl: row.dishImageUrl ?? null,
+    note: row.note ?? null,
+    mood: normalizeMood(row.mood),
+    dueAt: row.dueAt ?? null,
     status: normalizeStatus(row.status),
     videoUrl: row.status === 'done' ? publicVideoUrl(row.videoPath) : null,
     caption: row.caption ?? null,
@@ -58,11 +65,11 @@ export const reelOrders = {
   },
 
   /** Zamów rolkę dla dania. Błąd ma czytelny komunikat (limit, brak zdjęcia, plan). */
-  async request(dishId: string): Promise<void> {
+  async request(dishId: string, options: { note?: string; mood?: ReelMood | null } = {}): Promise<void> {
     const res = await fetch('/api/reel-orders', {
       method: 'POST',
       headers: await authHeaders(),
-      body: JSON.stringify({ dishId }),
+      body: JSON.stringify({ dishId, note: options.note?.trim() || undefined, mood: options.mood || undefined }),
     });
     const body = await res.json().catch(() => ({}));
     if (!res.ok) throw new ReelOrderError(body?.error || 'Nie udało się zamówić rolki.');
@@ -95,6 +102,9 @@ export const adminReelOrders = {
         dishId: row.dish_id ?? null,
         dishName: row.dish_name ?? '',
         dishImageUrl: row.dish_image_url ?? null,
+        note: row.client_note ?? null,
+        mood: normalizeMood(row.mood),
+        dueAt: row.due_at ?? null,
         status: normalizeStatus(row.status),
         videoPath: row.video_path ?? null,
         videoUrl: publicVideoUrl(row.video_path),

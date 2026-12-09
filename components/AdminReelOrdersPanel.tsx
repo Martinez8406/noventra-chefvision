@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Clapperboard, ExternalLink, Loader2, Play, Upload, XCircle } from 'lucide-react';
+import { Clapperboard, Clock, ExternalLink, Loader2, MessageSquareText, Play, Upload, XCircle } from 'lucide-react';
 import type { AdminReelOrder, ReelOrderStatus } from '../types';
 import { adminReelOrders } from '../services/reelOrdersService';
 
@@ -9,6 +9,23 @@ const STATUS_LABEL: Record<ReelOrderStatus, string> = {
   done: 'Wysłane klientowi',
   cancelled: 'Anulowane',
 };
+
+const MOOD_LABEL = { spokojna: 'Spokojna', energiczna: 'Energiczna' } as const;
+
+function isOverdue(order: AdminReelOrder, now = Date.now()) {
+  const open = order.status === 'requested' || order.status === 'in_progress';
+  return open && !!order.dueAt && Date.parse(order.dueAt) < now;
+}
+
+function formatDue(iso: string) {
+  return new Date(iso).toLocaleString('pl-PL', {
+    weekday: 'long',
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
 
 const STATUS_CLASS: Record<ReelOrderStatus, string> = {
   requested: 'bg-amber-50 text-amber-800 border-amber-200',
@@ -42,9 +59,14 @@ const ReelOrderRow: React.FC<{ order: AdminReelOrder; onChanged: () => Promise<v
   };
 
   const open = order.status === 'requested' || order.status === 'in_progress';
+  const overdue = isOverdue(order);
 
   return (
-    <li className="rounded-[22px] border border-slate-200 bg-white p-4 sm:p-5 shadow-sm space-y-4">
+    <li
+      className={`rounded-[22px] border bg-white p-4 sm:p-5 shadow-sm space-y-4 ${
+        overdue ? 'border-red-300 ring-2 ring-red-100' : 'border-slate-200'
+      }`}
+    >
       <div className="flex flex-col sm:flex-row gap-4">
         {order.dishImageUrl ? (
           <a href={order.dishImageUrl} target="_blank" rel="noopener noreferrer" className="shrink-0" title="Otwórz zdjęcie w pełnym rozmiarze">
@@ -65,6 +87,22 @@ const ReelOrderRow: React.FC<{ order: AdminReelOrder; onChanged: () => Promise<v
             {order.clientName}
             {order.clientEmail ? <span className="text-slate-400"> · {order.clientEmail}</span> : null}
           </p>
+          {open && order.dueAt && (
+            <p className={`inline-flex items-center gap-1 text-xs font-black ${overdue ? 'text-red-600' : 'text-slate-700'}`}>
+              <Clock size={12} />
+              {overdue ? 'Po terminie! ' : 'Termin: '}
+              {formatDue(order.dueAt)}
+            </p>
+          )}
+          {(order.note || order.mood) && (
+            <div className="rounded-xl bg-amber-50 border border-amber-100 px-3 py-2 text-xs text-amber-900 space-y-0.5">
+              <p className="inline-flex items-center gap-1 font-black">
+                <MessageSquareText size={12} /> Od klienta
+              </p>
+              <p>Klimat: {order.mood ? MOOD_LABEL[order.mood] : 'do wyboru'}</p>
+              {order.note && <p>Co podkreślić: {order.note}</p>}
+            </div>
+          )}
           {order.dishPrice && <p className="text-xs text-slate-500">Cena w menu: {order.dishPrice}</p>}
           {order.dishDescription && <p className="text-xs text-slate-500 leading-relaxed">{order.dishDescription}</p>}
           {order.dishIngredients.length > 0 && (
@@ -192,7 +230,10 @@ export const AdminReelOrdersPanel: React.FC = () => {
     void reload();
   }, [reload]);
 
-  const openOrders = orders.filter((o) => o.status === 'requested' || o.status === 'in_progress');
+  // Otwarte: najbliższy termin na górze (spóźnione naturalnie pierwsze).
+  const openOrders = orders
+    .filter((o) => o.status === 'requested' || o.status === 'in_progress')
+    .sort((a, b) => Date.parse(a.dueAt || a.createdAt) - Date.parse(b.dueAt || b.createdAt));
   const closedOrders = orders.filter((o) => o.status === 'done' || o.status === 'cancelled');
 
   return (
@@ -204,8 +245,8 @@ export const AdminReelOrdersPanel: React.FC = () => {
         <div>
           <h2 className="text-2xl font-black text-slate-900 tracking-tight">Zlecenia rolek</h2>
           <p className="mt-1 text-sm text-slate-600">
-            Klienci Premium zamawiają rolkę przy daniu (4 na miesiąc). Wyrenderuj ją u siebie, wgraj MP4 i opis posta —
-            klient pobierze ją w panelu dania.
+            Klienci Premium zamawiają rolkę przy daniu (4 na miesiąc). Obiecany termin: 2 dni robocze. Wyrenderuj ją u
+            siebie, wgraj MP4 i opis posta — klient pobierze ją w panelu dania.
           </p>
         </div>
       </div>
