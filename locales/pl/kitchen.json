@@ -68,5 +68,41 @@
     "deleteFailed": "Nie udało się usunąć dania. Spróbuj ponownie.",
     "saveFailed": "Nie udało się zapisać dania.",
     "quotaExceeded": "Obraz jest za duży do zapisania w tej przeglądarce. Zaloguj się (Supabase), aby zapisywać zdjęcia w chmurze."
+  },
+  "reels": {
+    "title": "Rolka na social media",
+    "intro": "Zamów rolkę 9:16 z lektorem o tym daniu. Przygotujemy ją i dodamy tutaj do pobrania.",
+    "order": "Stwórz rolkę",
+    "ordering": "Wysyłanie…",
+    "remaining": "Zostało {{remaining}} z {{limit}} rolek w tym miesiącu",
+    "limitReached": "Wykorzystano limit {{limit}} rolek w tym miesiącu. Nowe rolki od 1. dnia następnego miesiąca.",
+    "needsPhoto": "Dodaj i zapisz zdjęcie dania, żeby zamówić rolkę.",
+    "savedDataHint": "Rolka powstanie z zapisanych danych dania — najpierw zapisz zmiany.",
+    "confirm": "Zamówić rolkę z daniem „{{dish}}”? Wykorzysta to 1 z {{remaining}} pozostałych rolek w tym miesiącu.",
+    "premiumOnly": "Rolki z lektorem na Instagram, Facebook i TikTok są dostępne w planie Premium (4 rolki miesięcznie).",
+    "loadFailed": "Nie udało się wczytać rolek.",
+    "status": {
+      "requested": "Zamówiona — czeka w kolejce",
+      "in_progress": "W przygotowaniu",
+      "done": "Gotowa do pobrania",
+      "cancelled": "Anulowana"
+    },
+    "orderedAt": "Zamówiona {{date}}",
+    "download": "Pobierz MP4",
+    "downloading": "Pobieranie…",
+    "caption": "Opis posta",
+    "copyCaption": "Kopiuj opis",
+    "copied": "Skopiowano",
+    "orderAnother": "Zamów kolejną rolkę z tym daniem",
+    "turnaround": "Rolka będzie gotowa w ciągu 2 dni roboczych.",
+    "weekendTip": "Planujesz rolkę na weekend? Zamów do środy.",
+    "dueAt": "Przewidywany termin: {{date}}",
+    "noteLabel": "Co podkreślić w rolce? (opcjonalnie)",
+    "notePlaceholder": "np. nowość w karcie, dostępne do końca grudnia",
+    "moodLabel": "Klimat rolki (opcjonalnie)",
+    "moodHint": "Muzyka i tempo lektora. Bez wyboru dobierzemy sami.",
+    "mood": {"spokojna": "Spokojna", "energiczna": "Energiczna"},
+    "yourNote": "Twoje uwagi: {{note}}",
+    "yourMood": "Klimat: {{mood}}"
   }
 }

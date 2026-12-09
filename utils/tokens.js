@@ -114,6 +114,13 @@ export function canUseGuestClub(row) {
   return resolveEffectivePlan(row) === 'premium';
 }
 
+/** Rolki na social media (zamawiane przy daniu) — wyłącznie Premium (Lifetime wliczone). */
+export const REEL_ORDERS_MONTHLY_LIMIT = 4;
+
+export function canOrderReels(row) {
+  return resolveEffectivePlan(row) === 'premium';
+}
+
 /** Paczki tokenów — aktywny plan Start lub Premium. */
 export function canPurchaseTokenPacks(subscriptionStatus) {
   return subscriptionStatus === 'premium' || subscriptionStatus === 'start';
