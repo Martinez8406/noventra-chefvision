@@ -35,6 +35,7 @@ import {
   type RecommendationTranslationCache,
 } from '../utils/recommendationTranslations';
 import { MENU_TRANSLATION_LOCALES_FREE } from '../utils/tokens';
+import { browserLanguageTagsFrom, resolveInitialMenuLocale } from '../utils/detectMenuLocale';
 
 interface Props {
   dishes: Dish[];
@@ -56,21 +57,17 @@ const CATEGORY_ORDER = [...MENU_CATEGORIES];
 
 const MENU_LOCALE_KEY = (uid: string) => `chefvision_public_menu_locale:${uid}`;
 
-const isPublicLocale = (v: string): v is PublicMenuLocale =>
-  v === 'pl' ||
-  v === 'en' ||
-  v === 'he' ||
-  v === 'ar' ||
-  v === 'uk' ||
-  v === 'de' ||
-  v === 'es' ||
-  v === 'it' ||
-  v === 'ko' ||
-  v === 'ja' ||
-  v === 'fr' ||
-  v === 'cs' ||
-  v === 'nl' ||
-  v === 'zh';
+function readBrowserLanguageTags(): string[] {
+  if (typeof navigator === 'undefined') return [];
+  const languages =
+    navigator.languages && typeof navigator.languages.length === 'number'
+      ? Array.from(navigator.languages)
+      : [];
+  return browserLanguageTagsFrom({
+    languages,
+    language: navigator.language,
+  });
+}
 
 /**
  * Publiczny widok menu dla gości – bez logowania.
@@ -210,29 +207,30 @@ export const PublicMenu: React.FC<Props> = ({
   // Track in-flight category translation requests to avoid duplicates
   const [inFlightKeys, setInFlightKeys] = useState<Record<string, true>>({});
 
+  // Zapisany wybór gościa ma pierwszeństwo. Bez zapisu — język telefonu, bez zapisu do localStorage.
+  // Hotel Hub i info restauracji dostają ten sam menuLocale.
   useEffect(() => {
     try {
       const raw = localStorage.getItem(MENU_LOCALE_KEY(userId));
-      if (raw === 'en-us') {
-        const nextLocale: PublicMenuLocale = showWatermark ? 'en' : 'he';
-        setMenuLocale(nextLocale);
+      let languageTags: string[] = [];
+      try {
+        languageTags = readBrowserLanguageTags();
+      } catch {
+        languageTags = [];
+      }
+      const resolved = resolveInitialMenuLocale({
+        stored: raw,
+        languageTags,
+        freePlan: !!showWatermark,
+      });
+      setMenuLocale(resolved.locale);
+      if (resolved.persist) {
         try {
-          localStorage.setItem(MENU_LOCALE_KEY(userId), nextLocale);
+          localStorage.setItem(MENU_LOCALE_KEY(userId), resolved.persist);
         } catch {
           /* ignore */
         }
-      } else if (raw && isPublicLocale(raw)) {
-        if (showWatermark && raw !== 'pl' && raw !== 'en') {
-          setMenuLocale('pl');
-          try {
-            localStorage.setItem(MENU_LOCALE_KEY(userId), 'pl');
-          } catch {
-            /* ignore */
-          }
-        } else {
-          setMenuLocale(raw);
-        }
-      } else setMenuLocale('pl');
+      }
     } catch {
       setMenuLocale('pl');
     }
