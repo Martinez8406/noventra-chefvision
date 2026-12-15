@@ -38,6 +38,7 @@
   },
   "contact": {
     "phone": "Phone",
+    "websiteUrl": "Venue website",
     "email": "Email",
     "reservationUrl": "Reservation link",
     "instagram": "Instagram"

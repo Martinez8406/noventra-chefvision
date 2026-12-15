@@ -241,4 +241,152 @@ assert.match(robots, /Sitemap: https:\/\/app\.chefvision\.pl\/sitemap\.xml/);
 const llms = fs.readFileSync(path.join(root, 'public', 'llms.txt'), 'utf8');
 assert.match(llms, /\/menu\//);
 
+const linkedHtml = buildPublicMenuHtml(
+  SPA,
+  {
+    profile: profile('premium', {
+      profile: {
+        restaurant_info: {
+          about: { enabled: true, description: 'Kuchnia sezonowa przy rynku' },
+          access: {
+            enabled: true,
+            address: 'Rynek 1, Kraków',
+            mapsUrl: 'https://maps.google.com/maps?q=Rynek',
+          },
+          contact: {
+            enabled: true,
+            phone: '+48111222333',
+            email: 'sala@bistro.pl',
+            websiteUrl: 'https://bistro.example/menu',
+            reservationUrl: 'https://rezerwacje.example/stolik',
+            instagram: '@Bistro.Test',
+          },
+        },
+      },
+    }),
+    dishes: dishes(),
+  },
+  parseMenuPath(USER),
+  'https://app.chefvision.pl',
+);
+const linkedLd = jsonLd(linkedHtml);
+assert.equal(linkedLd.url, `https://app.chefvision.pl/menu/${USER}`);
+assert.equal(linkedLd.hasMap, 'https://maps.google.com/maps?q=Rynek');
+assert.equal(linkedLd.email, 'sala@bistro.pl');
+assert.deepEqual(linkedLd.sameAs, [
+  'https://bistro.example/menu',
+  'https://maps.google.com/maps?q=Rynek',
+  'https://instagram.com/Bistro.Test',
+]);
+assert.equal(linkedLd.acceptsReservations, true);
+assert.equal(linkedLd.potentialAction['@type'], 'ReserveAction');
+assert.equal(linkedLd.potentialAction.target, 'https://rezerwacje.example/stolik');
+assert.match(linkedHtml, /href="https:\/\/bistro\.example\/menu"/);
+assert.match(linkedHtml, /href="https:\/\/maps\.google\.com\/maps\?q=Rynek"/);
+assert.match(linkedHtml, /href="https:\/\/rezerwacje\.example\/stolik"/);
+assert.match(linkedHtml, /href="https:\/\/instagram\.com\/Bistro\.Test"/);
+assert.match(linkedHtml, /mailto:sala@bistro\.pl/);
+
+const unsafeHtml = buildPublicMenuHtml(
+  SPA,
+  {
+    profile: profile('premium', {
+      profile: {
+        restaurant_info: {
+          access: { enabled: true, mapsUrl: 'http://maps.google.com/?q=1' },
+          contact: {
+            enabled: true,
+            email: 'not-an-email',
+            websiteUrl: 'javascript:alert(1)',
+            reservationUrl: 'http://rezerwacje.example/stolik',
+            instagram: 'https://evil.example/profile',
+          },
+        },
+      },
+    }),
+    dishes: dishes(),
+  },
+  parseMenuPath(USER),
+  'https://app.chefvision.pl',
+);
+const unsafeLd = jsonLd(unsafeHtml);
+assert.equal(unsafeLd.hasMap, undefined);
+assert.equal(unsafeLd.sameAs, undefined);
+assert.equal(unsafeLd.acceptsReservations, undefined);
+assert.equal(unsafeLd.email, undefined);
+assert.equal(unsafeLd.url, `https://app.chefvision.pl/menu/${USER}`);
+assert.doesNotMatch(unsafeHtml, /javascript:/);
+assert.doesNotMatch(unsafeHtml, /http:\/\/maps\.google\.com/);
+assert.doesNotMatch(unsafeHtml, /evil\.example/);
+assert.doesNotMatch(unsafeHtml, /not-an-email/);
+
+const fromProfileUrl = buildPublicMenuHtml(
+  SPA,
+  {
+    profile: profile('premium', {
+      profile: {
+        restaurant_info: {
+          contact: { enabled: true, instagram: 'https://www.instagram.com/hotel.wroclaw/' },
+        },
+      },
+    }),
+    dishes: dishes(),
+  },
+  parseMenuPath(USER),
+  'https://app.chefvision.pl',
+);
+assert.deepEqual(jsonLd(fromProfileUrl).sameAs, ['https://instagram.com/hotel.wroclaw']);
+
+const hiddenInfo = buildPublicMenuHtml(
+  SPA,
+  {
+    profile: profile('premium', {
+      profile: {
+        restaurant_info_enabled: true,
+        restaurant_info: {
+          access: { enabled: false, address: 'Ukryta 1', mapsUrl: 'https://maps.google.com/?q=hidden' },
+          contact: {
+            enabled: false,
+            phone: '+48999',
+            email: 'secret@bistro.pl',
+            websiteUrl: 'https://secret.example',
+            reservationUrl: 'https://secret.example/book',
+            instagram: '@secret',
+          },
+        },
+      },
+    }),
+    dishes: dishes(),
+  },
+  parseMenuPath(USER),
+  'https://app.chefvision.pl',
+);
+assert.doesNotMatch(hiddenInfo, /Ukryta/);
+assert.doesNotMatch(hiddenInfo, /secret@bistro\.pl/);
+assert.doesNotMatch(hiddenInfo, /secret\.example/);
+assert.doesNotMatch(hiddenInfo, /instagram\.com\/secret/);
+assert.equal(jsonLd(hiddenInfo).hasMap, undefined);
+assert.equal(jsonLd(hiddenInfo).sameAs, undefined);
+
+const panelOff = buildPublicMenuHtml(
+  SPA,
+  {
+    profile: profile('premium', {
+      profile: {
+        restaurant_info_enabled: false,
+        restaurant_info: {
+          access: { enabled: true, address: 'Rynek 9', mapsUrl: 'https://maps.google.com/?q=rynek' },
+          contact: { enabled: true, websiteUrl: 'https://bistro.example', email: 'sala@bistro.pl' },
+        },
+      },
+    }),
+    dishes: dishes(),
+  },
+  parseMenuPath(USER),
+  'https://app.chefvision.pl',
+);
+assert.doesNotMatch(panelOff, /Rynek 9/);
+assert.doesNotMatch(panelOff, /bistro\.example/);
+assert.doesNotMatch(panelOff, /sala@bistro\.pl/);
+
 console.log('public menu html: ok');

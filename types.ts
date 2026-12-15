@@ -335,6 +335,7 @@ export interface RestaurantInfoContent {
     enabled: boolean;
     phone: string;
     email: string;
+    websiteUrl: string;
     reservationUrl: string;
     instagram: string;
   };

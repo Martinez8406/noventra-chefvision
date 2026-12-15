@@ -35,7 +35,7 @@ export function emptyRestaurantInfoContent(): RestaurantInfoContent {
   return {
     about: { enabled: true, description: '', heroImageUrl: null },
     hours: { enabled: true, weekly: emptyWeekly(), exceptions: [] },
-    contact: { enabled: true, phone: '', email: '', reservationUrl: '', instagram: '' },
+    contact: { enabled: true, phone: '', email: '', websiteUrl: '', reservationUrl: '', instagram: '' },
     access: { enabled: true, address: '', mapsUrl: '', parking: '', directions: '' },
     events: { enabled: true, items: [] },
     extras: { enabled: false, dressCode: '', allergies: '', privateDining: '' },
@@ -103,6 +103,7 @@ export function normalizeRestaurantInfoContent(raw?: unknown): RestaurantInfoCon
     enabled: asBool(contact.enabled, true),
     phone: asString(contact.phone),
     email: asString(contact.email),
+    websiteUrl: asString(contact.websiteUrl),
     reservationUrl: asString(contact.reservationUrl),
     instagram: asString(contact.instagram),
   };
@@ -204,6 +205,20 @@ export function upcomingEvents(content: RestaurantInfoContent, now = new Date())
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
+/** Publiczny link https. Adresy http, javascript i bez schematu nie stają się odnośnikiem. */
+export function publicHttpsUrl(value: string): string {
+  const raw = value.trim();
+  if (!raw || raw.length > 500 || /[\s<>"']/.test(raw) || !/^https:\/\//i.test(raw)) return '';
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== 'https:' || url.username || url.password) return '';
+    if (!url.hostname.includes('.')) return '';
+    return url.toString();
+  } catch {
+    return '';
+  }
+}
+
 export function buildMapsUrl(address: string, mapsUrl?: string): string {
   const custom = (mapsUrl || '').trim();
   if (/^https?:\/\//i.test(custom)) return custom;
@@ -214,7 +229,13 @@ export function buildMapsUrl(address: string, mapsUrl?: string): string {
 export function hasPublicRestaurantInfoContent(content: RestaurantInfoContent): boolean {
   if (content.about.description.trim() || content.about.heroImageUrl) return true;
   if (content.hours.weekly) return true;
-  if (content.contact.phone || content.contact.email || content.contact.reservationUrl || content.contact.instagram) {
+  if (
+    content.contact.phone
+    || content.contact.email
+    || content.contact.websiteUrl
+    || content.contact.reservationUrl
+    || content.contact.instagram
+  ) {
     return true;
   }
   if (content.access.address || content.access.parking || content.access.directions || content.access.mapsUrl) {
