@@ -3,7 +3,6 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import handler from '../api/public-menu.js';
-import sitemap from '../api/sitemap.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
@@ -40,7 +39,10 @@ function sendFile(res, file) {
 const server = http.createServer(async (req, res) => {
   securityHeaders(res);
   const url = new URL(req.url || '/', `http://127.0.0.1:${port}`);
-  if (url.pathname === '/sitemap.xml') return sitemap(req, res);
+  if (url.pathname === '/sitemap.xml') {
+    req.url = '/api/public-menu?op=sitemap';
+    return handler(req, res);
+  }
   if (url.pathname.startsWith('/menu/')) return handler(req, res);
   const rel = decodeURIComponent(url.pathname);
   if (rel.includes('..')) {

@@ -217,6 +217,9 @@ assert.equal(parseMenuPath('not-a-uuid'), null);
 assert.equal(parseMenuPath(`${USER}/../admin`), null);
 assert.equal(projectPublicMenu({ profile: null, dishes: [] }, parseMenuPath(USER)), null);
 
+const apiFiles = fs.readdirSync(path.join(root, 'api')).filter((name) => name.endsWith('.js'));
+assert.ok(apiFiles.length <= 12, `za dużo funkcji Vercel: ${apiFiles.length}`);
+
 const vercel = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
 const sources = vercel.rewrites.map((rule) => rule.source);
 const menuAt = sources.findIndex((source) => source.startsWith('/menu/'));
