@@ -67,6 +67,8 @@
       "source": "/api/redeem-promo",
       "destination": "/api/promo-codes?op=redeem"
     },
+    { "source": "/sitemap.xml", "destination": "/api/sitemap" },
+    { "source": "/menu/:menuPath*", "destination": "/api/public-menu?menuPath=:menuPath*" },
     { "source": "/success", "destination": "/index.html" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ]
