@@ -10,6 +10,7 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+lib/spa-shell.html
 
 # Pliki ze zmiennymi środowiskowymi (zawierają wrażliwe dane)
 .env

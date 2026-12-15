@@ -1,0 +1,14 @@
+# ChefVision
+
+ChefVision to cyfrowe menu dla restauracji i hoteli.
+
+## Publiczne menu
+
+- Karta dań gościa: https://app.chefvision.pl/menu/{id-restauracji}
+- Hotel Hub (tylko gdy lokal ma trial albo Premium i hub jest włączony): https://app.chefvision.pl/menu/{id-restauracji}/hub oraz https://app.chefvision.pl/menu/{id-restauracji}/hub/{id-sekcji}
+- W HTML tych stron są nazwy dań, opisy, ceny, alergeny i oznaczenia diet. Ta sama strona otwiera aplikację dla gościa.
+- Lista aktywnych kart, na których jest choć jedno danie widoczne dla gościa: https://app.chefvision.pl/sitemap.xml
+
+## Poza menu
+
+Panel restauracji, logowanie, cennik, płatności, kody promocyjne i adresy /api/ nie są publiczną kartą dań.
