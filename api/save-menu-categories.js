@@ -1,4 +1,5 @@
 import OpenAI from 'openai';
+import { getOpenAIChatOptions } from '../lib/openaiConfig.js';
 import { createClient } from '@supabase/supabase-js';
 import { getSupabaseServerCredentials } from '../lib/supabaseServerEnv.js';
 
@@ -121,7 +122,7 @@ Zwróć WYŁĄCZNIE JSON w formacie:
   "Nazwa kategorii PL": { "en": "...", "he": "...", "ar": "...", "uk": "...", "de": "...", "es": "...", "it": "...", "ko": "...", "ja": "...", "fr": "...", "cs": "...", "nl": "...", "zh": "..." }
 }`;
       const completion = await openai.chat.completions.create({
-        model: 'gpt-4o-mini',
+        ...getOpenAIChatOptions(),
         messages: [
           { role: 'system', content: 'Zwracasz wyłącznie poprawny JSON bez markdown.' },
           { role: 'user', content: prompt },

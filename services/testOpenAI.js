@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { getOpenAIResponsesOptions } from '../lib/openaiConfig.js';
 
 async function main() {
   try {
@@ -8,7 +9,7 @@ async function main() {
     const client = new OpenAI({ apiKey });
 
     const response = await client.responses.create({
-      model: "gpt-4o-mini",
+      ...getOpenAIResponsesOptions(),
       input: "Powiedz tylko: działa",
     });
 

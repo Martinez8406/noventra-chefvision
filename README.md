@@ -107,6 +107,13 @@ Names only, taken from `.env.example`. Set them in `.env.local` locally and in t
 **OpenAI** (menu translation and PDF/photo import)
 
 - `OPENAI_API_KEY`
+- `OPENAI_MODEL` — optional server-only override; defaults to `gpt-6-luna` when unset or blank. Shared by all translations, category saves, menu imports and the connection diagnostic. Overrides must support reasoning effort `none`, JSON output, images and PDF inputs.
+
+OpenAI requests explicitly use reasoning effort `none`. Existing Chat Completions routes retain their JSON mode and temperatures; scanned PDFs and the diagnostic retain the Responses API. Keep using the existing `OPENAI_API_KEY`.
+
+For deployment, leave `OPENAI_MODEL` unset to use Luna, or set it to `gpt-6-luna` in Vercel Environment Variables, then redeploy. An existing override takes precedence over the default. Before production rollout, verify model access in that OpenAI project and compare representative culinary translations, multilingual results, prices/allergens and text/photo/scanned-PDF imports. Monitor latency, errors and total token costs. No database migration is needed.
+
+Run the offline OpenAI integration checks with `npm run test:openai` and the existing import checks with `npm run test:menu-import`. They mock external requests and do not require a key or verify live model quality. To check a deployed project's actual API access manually, run `node --env-file=.env.local services/testOpenAI.js`; this sends one live billable request using the configured key/model.
 
 **Stripe**
 

@@ -15,6 +15,7 @@
     "test:welcome": "node scripts/test-welcome-bonus.js",
     "test:black-friday": "node scripts/test-black-friday.js",
     "test:menu-import": "node scripts/test-menu-import.js",
+    "test:openai": "node --test scripts/test-openai.js",
     "test:demo-venue": "node scripts/test-demo-venue.js",
     "test:auth-redirect": "node scripts/test-auth-redirect.js",
     "test:menu-locale": "node scripts/test-detect-menu-locale.js",
