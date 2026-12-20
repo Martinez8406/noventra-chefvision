@@ -24,6 +24,9 @@ export function canUseGuestClub(row: Record<string, unknown> | null | undefined)
 /** Rolki na social media — wyłącznie Premium (Lifetime wliczone). */
 export const REEL_ORDERS_MONTHLY_LIMIT: number;
 export function canOrderReels(row: Record<string, unknown> | null | undefined): boolean;
+/** Automatyczne posty FB/IG — wyłącznie Premium. */
+export const DISH_POSTS_MONTHLY_LIMIT: number;
+export function canCreatePosts(row: Record<string, unknown> | null | undefined): boolean;
 export function canPurchaseTokenPacks(subscriptionStatus: string | undefined): boolean;
 export function canUseAiGeneration(row: Record<string, unknown> | null | undefined): boolean;
 export function getTokenBalances(row: Record<string, unknown> | null | undefined): {

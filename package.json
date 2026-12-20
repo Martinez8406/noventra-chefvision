@@ -19,6 +19,7 @@
     "test:demo-venue": "node scripts/test-demo-venue.js",
     "test:auth-redirect": "node scripts/test-auth-redirect.js",
     "test:reels": "node scripts/test-reel-orders.js",
+    "test:posts": "node scripts/test-dish-posts.js",
     "test:menu-locale": "node scripts/test-detect-menu-locale.js",
     "test:public-menu": "node scripts/test-public-menu-html.js"
   },
