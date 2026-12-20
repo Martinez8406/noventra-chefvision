@@ -4,6 +4,7 @@ import type { PublicMenuLocale, RestaurantInfoContent } from '../types';
 import {
   buildMapsUrl,
   getTodayHoursStatus,
+  publicHttpsUrl,
   hasPublicRestaurantInfoContent,
   RESTAURANT_INFO_WEEKDAYS,
   upcomingEvents,
@@ -69,6 +70,7 @@ export const PublicRestaurantInfo: React.FC<Props> = ({
     content.access.address || content.access.mapsUrl
       ? buildMapsUrl(content.access.address, content.access.mapsUrl)
       : null;
+  const websiteHref = publicHttpsUrl(content.contact.websiteUrl);
 
   return (
     <div className="w-full max-w-6xl mx-auto pt-4 pb-16 px-1 space-y-6">
@@ -122,6 +124,7 @@ export const PublicRestaurantInfo: React.FC<Props> = ({
 
         {(content.contact.phone ||
           content.contact.email ||
+          content.contact.websiteUrl ||
           content.contact.reservationUrl ||
           content.contact.instagram) && (
             <Card title={isPl ? 'Kontakt' : 'Contact'} icon={<Phone size={14} />} primaryColor={primaryColor}>
@@ -132,6 +135,21 @@ export const PublicRestaurantInfo: React.FC<Props> = ({
                     <dd>
                       <a href={`tel:${content.contact.phone}`} className="font-semibold text-slate-800 hover:underline">
                         {content.contact.phone}
+                      </a>
+                    </dd>
+                  </div>
+                )}
+                {websiteHref && (
+                  <div>
+                    <dt className="text-[11px] font-black uppercase tracking-wide text-slate-400">{isPl ? 'Strona www' : 'Website'}</dt>
+                    <dd>
+                      <a
+                        href={websiteHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-semibold text-slate-800 hover:underline break-all"
+                      >
+                        {content.contact.websiteUrl.trim()}
                       </a>
                     </dd>
                   </div>

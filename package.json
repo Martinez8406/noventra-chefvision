@@ -8,16 +8,19 @@
     "dev": "npm run kill-dev-ports && concurrently -n \"VITE,SERVER\" -c \"cyan,yellow\" \"vite\" \"node --max-old-space-size=4096 --use-system-ca server/index.js\"",
     "dev:vite": "vite",
     "dev:full": "vercel dev",
-    "build": "vite build",
+    "build": "vite build && node scripts/copy-spa-shell.js",
     "preview": "vite preview",
     "server": "node --use-system-ca server/index.js",
     "test:promo": "node scripts/test-promo-codes.js",
     "test:welcome": "node scripts/test-welcome-bonus.js",
     "test:black-friday": "node scripts/test-black-friday.js",
     "test:menu-import": "node scripts/test-menu-import.js",
+    "test:openai": "node --test scripts/test-openai.js",
     "test:demo-venue": "node scripts/test-demo-venue.js",
     "test:auth-redirect": "node scripts/test-auth-redirect.js",
-    "test:reels": "node scripts/test-reel-orders.js"
+    "test:reels": "node scripts/test-reel-orders.js",
+    "test:menu-locale": "node scripts/test-detect-menu-locale.js",
+    "test:public-menu": "node scripts/test-public-menu-html.js"
   },
   "dependencies": {
     "@google/genai": "1.3.0",

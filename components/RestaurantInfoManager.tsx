@@ -377,6 +377,12 @@ export const RestaurantInfoManager: React.FC<Props> = ({ userId }) => {
               />
               <input
                 className={inputClass}
+                placeholder={t('contact.websiteUrl')}
+                value={content.contact.websiteUrl}
+                onChange={(e) => patch('contact', { ...content.contact, websiteUrl: e.target.value })}
+              />
+              <input
+                className={inputClass}
                 placeholder={t('contact.email')}
                 value={content.contact.email}
                 onChange={(e) => patch('contact', { ...content.contact, email: e.target.value })}

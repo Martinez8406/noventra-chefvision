@@ -7,7 +7,7 @@ import { handleGenerateImage } from '../api/generate-image.js';
 import { handleTranslate } from '../api/translate.js';
 import { handleSaveMenuCategories } from '../api/save-menu-categories.js';
 import { handleTrackMenuOpen } from '../api/track-menu-open.js';
-import { handleGetMenuOpenStats } from '../api/get-menu-open-stats.js';
+import { handleGetMenuOpenStats } from '../lib/menuOpenStats.js';
 import { handleFeedback } from '../api/feedback.js';
 import { handleRequestService } from '../api/request-service.js';
 import { handleNotifyNewUser } from '../lib/notifyNewUser.js';

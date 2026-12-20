@@ -38,6 +38,7 @@
   },
   "contact": {
     "phone": "Telefon",
+    "websiteUrl": "Strona www lokalu",
     "email": "E-mail",
     "reservationUrl": "Link do rezerwacji",
     "instagram": "Instagram"

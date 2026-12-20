@@ -1,0 +1,104 @@
+# Publiczne menu jest dla gości i robotów, także AI.
+# Panel restauracji, logowanie, płatności i API nie są publiczną kartą dań.
+
+User-agent: *
+Allow: /menu/
+Allow: /llms.txt
+Allow: /sitemap.xml
+Allow: /robots.txt
+Disallow: /api/
+Disallow: /verify
+Disallow: /promo
+Disallow: /success
+Disallow: /cennik
+Disallow: /
+
+User-agent: GPTBot
+Allow: /menu/
+Allow: /llms.txt
+Allow: /sitemap.xml
+Disallow: /api/
+Disallow: /verify
+Disallow: /promo
+Disallow: /success
+Disallow: /cennik
+Disallow: /
+
+User-agent: ChatGPT-User
+Allow: /menu/
+Allow: /llms.txt
+Allow: /sitemap.xml
+Disallow: /api/
+Disallow: /verify
+Disallow: /promo
+Disallow: /success
+Disallow: /cennik
+Disallow: /
+
+User-agent: OAI-SearchBot
+Allow: /menu/
+Allow: /llms.txt
+Allow: /sitemap.xml
+Disallow: /api/
+Disallow: /verify
+Disallow: /promo
+Disallow: /success
+Disallow: /cennik
+Disallow: /
+
+User-agent: ClaudeBot
+Allow: /menu/
+Allow: /llms.txt
+Allow: /sitemap.xml
+Disallow: /api/
+Disallow: /verify
+Disallow: /promo
+Disallow: /success
+Disallow: /cennik
+Disallow: /
+
+User-agent: PerplexityBot
+Allow: /menu/
+Allow: /llms.txt
+Allow: /sitemap.xml
+Disallow: /api/
+Disallow: /verify
+Disallow: /promo
+Disallow: /success
+Disallow: /cennik
+Disallow: /
+
+User-agent: Google-Extended
+Allow: /menu/
+Allow: /llms.txt
+Allow: /sitemap.xml
+Disallow: /api/
+Disallow: /verify
+Disallow: /promo
+Disallow: /success
+Disallow: /cennik
+Disallow: /
+
+User-agent: Googlebot
+Allow: /menu/
+Allow: /llms.txt
+Allow: /sitemap.xml
+Disallow: /api/
+Disallow: /verify
+Disallow: /promo
+Disallow: /success
+Disallow: /cennik
+Disallow: /
+
+User-agent: Bingbot
+Allow: /menu/
+Allow: /llms.txt
+Allow: /sitemap.xml
+Disallow: /api/
+Disallow: /verify
+Disallow: /promo
+Disallow: /success
+Disallow: /cennik
+Disallow: /
+
+Sitemap: https://app.chefvision.pl/sitemap.xml
