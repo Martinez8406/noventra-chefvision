@@ -104,5 +104,36 @@
     "mood": {"spokojna": "Calm", "energiczna": "Upbeat"},
     "yourNote": "Your notes: {{note}}",
     "yourMood": "Mood: {{mood}}"
+  },
+  "posts": {
+    "title": "Facebook & Instagram post",
+    "intro": "Pick a style — in a few seconds you'll get an image with your dish photo and a ready caption with hashtags.",
+    "style": {
+      "elegancki": "Elegant",
+      "luz": "Casual",
+      "danie_dnia": "Dish of the day",
+      "promocja": "Promotion"
+    },
+    "promoLabel": "What's the offer?",
+    "promoPlaceholder": "e.g. 20% off pierogi every Monday",
+    "promoHint": "Enter the exact terms — the text and image will show them as you describe them.",
+    "showPrice": "Show price ({{price}})",
+    "create": "Create post",
+    "createAgain": "Create a new post",
+    "generating": "Creating post…",
+    "remaining": "{{remaining}} of {{limit}} posts left this month",
+    "limitReached": "You've used all {{limit}} posts this month.",
+    "needsPhoto": "Add and save a dish photo to create a post.",
+    "savedDataHint": "The post uses the saved dish data.",
+    "premiumOnly": "Automatic Facebook and Instagram posts are included in the Premium plan (30 posts a month).",
+    "loadFailed": "Couldn't load posts.",
+    "failed": "Couldn't create the post.",
+    "previewAlt": "Post preview: {{dish}}",
+    "downloadImage": "Download image (JPG)",
+    "text": "Post caption",
+    "copyText": "Copy caption",
+    "copied": "Copied",
+    "otherText": "Different caption",
+    "checkBeforePosting": "The caption is written by AI from the dish description. Read it before posting — you can edit it here."
   }
 }

@@ -6,6 +6,7 @@ import { compressImageForUpload } from '../services/imageService';
 import { uploadDishImage } from '../services/supabaseService';
 import { ImageFrameControls } from './ImageFrameControls';
 import { DishReelSection } from './DishReelSection';
+import { DishPostSection } from './DishPostSection';
 import {
   DEFAULT_DISH_POSITION,
   DEFAULT_DISH_SCALE,
@@ -36,7 +37,7 @@ interface Props {
   onClose: () => void;
   onSave: (updatedDish: Dish) => void;
   userId?: string;
-  /** Sekcja „Rolka na social media” — tylko właściciel konta (nie demo, nie tryb edycji klienta przez admina). */
+  /** Sekcje „Post na FB/IG” i „Rolka na social media” — tylko właściciel konta (nie demo, nie tryb edycji klienta przez admina). */
   showReels?: boolean;
 }
 
@@ -201,6 +202,8 @@ export const DishDetailPanel: React.FC<Props> = ({ dish, onClose, onSave, userId
               scaleHelp={t('dishPanel.imageFrameScaleHelp')}
             />
           </div>
+
+          {showReels && <DishPostSection dish={dish} />}
 
           {showReels && (
             <DishReelSection

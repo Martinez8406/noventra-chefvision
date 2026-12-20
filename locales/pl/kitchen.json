@@ -104,5 +104,36 @@
     "mood": {"spokojna": "Spokojna", "energiczna": "Energiczna"},
     "yourNote": "Twoje uwagi: {{note}}",
     "yourMood": "Klimat: {{mood}}"
+  },
+  "posts": {
+    "title": "Post na Facebook i Instagram",
+    "intro": "Wybierz styl — w kilka sekund dostaniesz obraz ze zdjęciem dania i gotowy tekst z hashtagami.",
+    "style": {
+      "elegancki": "Elegancki",
+      "luz": "Na luzie",
+      "danie_dnia": "Danie dnia",
+      "promocja": "Promocja"
+    },
+    "promoLabel": "Na czym polega oferta?",
+    "promoPlaceholder": "np. -20% na pierogi w każdy poniedziałek",
+    "promoHint": "Wpisz dokładne warunki — tekst i obraz podadzą je tak, jak je opiszesz.",
+    "showPrice": "Pokaż cenę ({{price}})",
+    "create": "Stwórz post",
+    "createAgain": "Stwórz nowy post",
+    "generating": "Tworzenie posta…",
+    "remaining": "Zostało {{remaining}} z {{limit}} postów w tym miesiącu",
+    "limitReached": "Wykorzystano limit {{limit}} postów w tym miesiącu.",
+    "needsPhoto": "Dodaj i zapisz zdjęcie dania, żeby stworzyć post.",
+    "savedDataHint": "Post powstaje z zapisanych danych dania.",
+    "premiumOnly": "Automatyczne posty na Facebook i Instagram są dostępne w planie Premium (30 postów miesięcznie).",
+    "loadFailed": "Nie udało się wczytać postów.",
+    "failed": "Nie udało się stworzyć posta.",
+    "previewAlt": "Podgląd posta: {{dish}}",
+    "downloadImage": "Pobierz obraz (JPG)",
+    "text": "Tekst posta",
+    "copyText": "Kopiuj tekst",
+    "copied": "Skopiowano",
+    "otherText": "Inny tekst",
+    "checkBeforePosting": "Tekst pisze AI na podstawie opisu dania. Przeczytaj go przed publikacją — możesz go tu poprawić."
   }
 }

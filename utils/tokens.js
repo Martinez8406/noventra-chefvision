@@ -121,6 +121,13 @@ export function canOrderReels(row) {
   return resolveEffectivePlan(row) === 'premium';
 }
 
+/** Automatyczne posty FB/IG (tekst z AI + zdjęcie w szablonie) — wyłącznie Premium. */
+export const DISH_POSTS_MONTHLY_LIMIT = 30;
+
+export function canCreatePosts(row) {
+  return resolveEffectivePlan(row) === 'premium';
+}
+
 /** Paczki tokenów — aktywny plan Start lub Premium. */
 export function canPurchaseTokenPacks(subscriptionStatus) {
   return subscriptionStatus === 'premium' || subscriptionStatus === 'start';

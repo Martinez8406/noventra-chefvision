@@ -48,6 +48,10 @@
       "destination": "/api/create-client-account?route=import-menu"
     },
     {
+      "source": "/api/dish-posts",
+      "destination": "/api/create-client-account?route=dish-posts"
+    },
+    {
       "source": "/api/reel-orders",
       "destination": "/api/create-client-account?route=reel-orders"
     },
