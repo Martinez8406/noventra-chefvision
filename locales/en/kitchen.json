@@ -68,5 +68,41 @@
     "deleteFailed": "Could not delete the dish. Please try again.",
     "saveFailed": "Could not save the dish.",
     "quotaExceeded": "The image is too large for this browser. Sign in (Supabase) to save photos in the cloud."
+  },
+  "reels": {
+    "title": "Social media reel",
+    "intro": "Order a 9:16 reel with voice-over about this dish. We'll prepare it and add it here for download.",
+    "order": "Create reel",
+    "ordering": "Sending…",
+    "remaining": "{{remaining}} of {{limit}} reels left this month",
+    "limitReached": "You've used all {{limit}} reels this month. New reels from the 1st of next month.",
+    "needsPhoto": "Add and save a dish photo to order a reel.",
+    "savedDataHint": "The reel uses the saved dish data — save your changes first.",
+    "confirm": "Order a reel for “{{dish}}”? This uses 1 of your {{remaining}} remaining reels this month.",
+    "premiumOnly": "Voice-over reels for Instagram, Facebook and TikTok are included in the Premium plan (4 reels a month).",
+    "loadFailed": "Couldn't load reels.",
+    "status": {
+      "requested": "Ordered — in the queue",
+      "in_progress": "In production",
+      "done": "Ready to download",
+      "cancelled": "Cancelled"
+    },
+    "orderedAt": "Ordered {{date}}",
+    "download": "Download MP4",
+    "downloading": "Downloading…",
+    "caption": "Post caption",
+    "copyCaption": "Copy caption",
+    "copied": "Copied",
+    "orderAnother": "Order another reel of this dish",
+    "turnaround": "Your reel will be ready within 2 business days.",
+    "weekendTip": "Planning a reel for the weekend? Order by Wednesday.",
+    "dueAt": "Expected by: {{date}}",
+    "noteLabel": "What should the reel highlight? (optional)",
+    "notePlaceholder": "e.g. new on the menu, available until the end of December",
+    "moodLabel": "Reel mood (optional)",
+    "moodHint": "Music and voice-over pace. Leave it empty and we'll choose.",
+    "mood": {"spokojna": "Calm", "energiczna": "Upbeat"},
+    "yourNote": "Your notes: {{note}}",
+    "yourMood": "Mood: {{mood}}"
   }
 }

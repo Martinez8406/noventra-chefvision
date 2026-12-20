@@ -5,6 +5,7 @@ import { ALLERGENS_LIST, DIETARY_TAG_OPTIONS, SPICE_LEVEL_OPTIONS } from '../con
 import { compressImageForUpload } from '../services/imageService';
 import { uploadDishImage } from '../services/supabaseService';
 import { ImageFrameControls } from './ImageFrameControls';
+import { DishReelSection } from './DishReelSection';
 import {
   DEFAULT_DISH_POSITION,
   DEFAULT_DISH_SCALE,
@@ -35,6 +36,8 @@ interface Props {
   onClose: () => void;
   onSave: (updatedDish: Dish) => void;
   userId?: string;
+  /** Sekcja „Rolka na social media” — tylko właściciel konta (nie demo, nie tryb edycji klienta przez admina). */
+  showReels?: boolean;
 }
 
 const LEGACY_TECHNIQUE_DEFAULTS = [
@@ -59,7 +62,7 @@ const withDishFrameDefaults = (dish: Dish): Dish => ({
   imageScale: normalizeDishScale(dish.imageScale),
 });
 
-export const DishDetailPanel: React.FC<Props> = ({ dish, onClose, onSave, userId }) => {
+export const DishDetailPanel: React.FC<Props> = ({ dish, onClose, onSave, userId, showReels = false }) => {
   const { t } = useTranslation('kitchen');
   const [editedDish, setEditedDish] = useState<Dish>(() => withDishFrameDefaults(dish));
   const [newIngredient, setNewIngredient] = useState('');
@@ -198,6 +201,14 @@ export const DishDetailPanel: React.FC<Props> = ({ dish, onClose, onSave, userId
               scaleHelp={t('dishPanel.imageFrameScaleHelp')}
             />
           </div>
+
+          {showReels && (
+            <DishReelSection
+              dishId={dish.id}
+              dishName={dish.name}
+              hasSavedPhoto={Boolean(dish.imageUrl)}
+            />
+          )}
         </div>
 
         <div className="space-y-4">
