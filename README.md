@@ -47,7 +47,7 @@ The dashboard is in Polish and English. The production URL configured in the app
 
 ## Architecture
 
-The browser is a single-page app. Restaurant tools sit behind login. Guest routes (`/menu`, `/verify`, `/promo`, `/success`) do not require a dashboard session.
+The browser is a single-page app. Restaurant tools sit behind login. Guest routes (`/menu`, `/verify`, `/promo`, `/success`) do not require a dashboard session. Staff can open a read-only team preview at `/zespol/{token}` when the owner turns that secret link on. Training notes stay in `dish_training_notes` and are not part of the public menu read.
 
 The client talks to Supabase with the anon key for auth and for data the owner is allowed to read. Anything that needs a service-role key, a Stripe secret, or an AI key goes through `/api/*`. Vite proxies that prefix to the local API. On Vercel the same paths are serverless functions, and `vercel.json` rewrites `/api/stripe/webhook` to the webhook handler.
 
@@ -71,7 +71,7 @@ SQL files in `supabase/` are applied by hand in the Supabase SQL editor. There i
    cp .env.example .env.local
    ```
 
-3. In the Supabase SQL editor, run `supabase/profiles.sql` so a `profiles` row is created on signup. Other scripts in `supabase/` match features you turn on (Stripe columns, the public menu policy, demo venues, and so on). `supabase/reset_user_by_email.sql` is an account-reset helper: replace `user@example.com` before you run it.
+3. In the Supabase SQL editor, run `supabase/profiles.sql` so a `profiles` row is created on signup. Other scripts in `supabase/` match features you turn on (Stripe columns, the public menu policy, demo venues, `team_training.sql` for staff notes and the team preview link, and so on). `supabase/reset_user_by_email.sql` is an account-reset helper: replace `user@example.com` before you run it.
 
 4. Start the app.
 

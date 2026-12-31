@@ -8,6 +8,7 @@ Allow: /sitemap.xml
 Allow: /robots.txt
 Disallow: /api/
 Disallow: /verify
+Disallow: /zespol
 Disallow: /promo
 Disallow: /success
 Disallow: /cennik
@@ -19,6 +20,7 @@ Allow: /llms.txt
 Allow: /sitemap.xml
 Disallow: /api/
 Disallow: /verify
+Disallow: /zespol
 Disallow: /promo
 Disallow: /success
 Disallow: /cennik
@@ -30,6 +32,7 @@ Allow: /llms.txt
 Allow: /sitemap.xml
 Disallow: /api/
 Disallow: /verify
+Disallow: /zespol
 Disallow: /promo
 Disallow: /success
 Disallow: /cennik
@@ -41,6 +44,7 @@ Allow: /llms.txt
 Allow: /sitemap.xml
 Disallow: /api/
 Disallow: /verify
+Disallow: /zespol
 Disallow: /promo
 Disallow: /success
 Disallow: /cennik
@@ -52,6 +56,7 @@ Allow: /llms.txt
 Allow: /sitemap.xml
 Disallow: /api/
 Disallow: /verify
+Disallow: /zespol
 Disallow: /promo
 Disallow: /success
 Disallow: /cennik
@@ -63,6 +68,7 @@ Allow: /llms.txt
 Allow: /sitemap.xml
 Disallow: /api/
 Disallow: /verify
+Disallow: /zespol
 Disallow: /promo
 Disallow: /success
 Disallow: /cennik
@@ -74,6 +80,7 @@ Allow: /llms.txt
 Allow: /sitemap.xml
 Disallow: /api/
 Disallow: /verify
+Disallow: /zespol
 Disallow: /promo
 Disallow: /success
 Disallow: /cennik
@@ -85,6 +92,7 @@ Allow: /llms.txt
 Allow: /sitemap.xml
 Disallow: /api/
 Disallow: /verify
+Disallow: /zespol
 Disallow: /promo
 Disallow: /success
 Disallow: /cennik
@@ -96,6 +104,7 @@ Allow: /llms.txt
 Allow: /sitemap.xml
 Disallow: /api/
 Disallow: /verify
+Disallow: /zespol
 Disallow: /promo
 Disallow: /success
 Disallow: /cennik

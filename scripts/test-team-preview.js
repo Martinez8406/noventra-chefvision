@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  buildTeamPreviewUrl,
+  generateTeamPreviewToken,
+  isTeamPreviewToken,
+  parseTeamPreviewRoute,
+} from '../utils/teamPreviewRoute.ts';
+
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const TOKEN = 'a'.repeat(64);
+
+assert.equal(isTeamPreviewToken(TOKEN), true);
+assert.equal(isTeamPreviewToken('short'), false);
+assert.equal(isTeamPreviewToken('A'.repeat(64)), true);
+assert.equal(generateTeamPreviewToken().length, 64);
+assert.equal(isTeamPreviewToken(generateTeamPreviewToken()), true);
+
+assert.deepEqual(parseTeamPreviewRoute(`/zespol/${TOKEN}`, ''), {
+  isTeamPreview: true,
+  token: TOKEN,
+});
+assert.deepEqual(parseTeamPreviewRoute('/', `#/zespol/${TOKEN}`), {
+  isTeamPreview: true,
+  token: TOKEN,
+});
+assert.equal(parseTeamPreviewRoute('/zespol/not-a-token', '').token, null);
+assert.equal(parseTeamPreviewRoute('/menu/abc', '').isTeamPreview, false);
+assert.equal(buildTeamPreviewUrl(TOKEN, 'https://app.chefvision.pl'), `https://app.chefvision.pl/zespol/${TOKEN}`);
+
+const publicMenuData = fs.readFileSync(path.join(root, 'lib', 'publicMenuData.js'), 'utf8');
+const dishFetch = publicMenuData.slice(
+  publicMenuData.indexOf('async function fetchDishes'),
+  publicMenuData.indexOf('async function fetchHub'),
+);
+assert.doesNotMatch(dishFetch, /select\('\*'\)/);
+assert.doesNotMatch(publicMenuData, /training_notes|dish_training_notes|technique/);
+
+const supabaseService = fs.readFileSync(path.join(root, 'services', 'supabaseService.ts'), 'utf8');
+const publicFn = supabaseService.slice(
+  supabaseService.indexOf('async getDishesForPublicMenu'),
+  supabaseService.indexOf('async saveDish'),
+);
+assert.match(publicFn, /PUBLIC_DISH_COLUMNS/);
+assert.doesNotMatch(publicFn, /select\('\*'\)/);
+assert.doesNotMatch(publicFn, /training_notes|dish_training_notes/);
+assert.match(supabaseService, /PUBLIC_DISH_COLUMNS = \[[\s\S]*?\]\.join/);
+const publicCols = supabaseService.slice(
+  supabaseService.indexOf('export const PUBLIC_DISH_COLUMNS'),
+  supabaseService.indexOf('const PUBLIC_DISH_COLUMNS_MINIMAL'),
+);
+assert.doesNotMatch(publicCols, /technique|training/);
+
+const publicMenuJs = fs.readFileSync(path.join(root, 'api', 'public-menu.js'), 'utf8');
+assert.doesNotMatch(publicMenuJs, /training_notes|dish_training_notes|get_team_preview/);
+
+const migration = fs.readFileSync(path.join(root, 'supabase', 'team_training.sql'), 'utf8');
+assert.match(migration, /create table if not exists public\.dish_training_notes/);
+assert.match(migration, /create table if not exists public\.team_preview_access/);
+assert.match(migration, /revoke all on table public\.dish_training_notes from public, anon, authenticated/);
+assert.match(migration, /revoke all on table public\.team_preview_access from public, anon, authenticated/);
+assert.match(migration, /security definer/);
+assert.match(migration, /grant execute on function public\.get_team_preview\(text\) to anon, authenticated/);
+assert.doesNotMatch(migration, /grant select on table public\.dish_training_notes to anon/);
+assert.match(migration, /a\.enabled = true/);
+
+const robots = fs.readFileSync(path.join(root, 'public', 'robots.txt'), 'utf8');
+assert.match(robots, /Disallow: \/zespol/);
+
+const apiFiles = fs.readdirSync(path.join(root, 'api')).filter((name) => name.endsWith('.js'));
+assert.ok(apiFiles.length <= 12, `za dużo funkcji Vercel: ${apiFiles.length}`);
+
+console.log('ok team preview guards');

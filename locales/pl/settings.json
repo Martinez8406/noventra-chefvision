@@ -6,6 +6,10 @@
       "title": "Kod QR",
       "description": "Wygeneruj i pobierz kod QR prowadzący do Twojego menu cyfrowego."
     },
+    "team": {
+      "title": "Podgląd dla zespołu",
+      "description": "Jeden tajny link dla kelnerów i kuchni. Widzą menu i notatki szkoleniowe. Bez logowania i bez dostępu do panelu."
+    },
     "branding": {
       "title": "Logo / zdjęcie główne",
       "description": "Logo restauracji i zdjęcie cover widoczne na górze Live Menu."
@@ -287,5 +291,26 @@
       "createFailed": "Nie udało się utworzyć kodu.",
       "cancelFailed": "Nie udało się anulować kodu."
     }
+  },
+  "team": {
+    "cardTitle": "Link dla zespołu",
+    "cardIntro": "Wyślij ten adres kelnerom i kuchni. Zobaczą dania, zdjęcia, alergeny, ceny i Twoje notatki szkoleniowe. Nie mogą nic zmienić.",
+    "loginRequired": "Zaloguj się, aby włączyć podgląd dla zespołu.",
+    "loading": "Wczytywanie…",
+    "statusLabel": "Dostęp",
+    "statusOn": "Link jest włączony",
+    "statusOff": "Link jest wyłączony",
+    "turnOn": "Włącz link",
+    "turnOff": "Wyłącz link",
+    "linkHint": "Wystarczy ten link. Możesz go skopiować albo pokazać jako kod QR.",
+    "copy": "Kopiuj link",
+    "downloadQr": "Pobierz QR",
+    "open": "Otwórz podgląd",
+    "offHint": "Włącz link, żeby zespół mógł otworzyć podgląd. Goście menu tego adresu nie dostają.",
+    "regenerate": "Wygeneruj nowy link",
+    "regenerateConfirm": "Stary link przestanie działać. Wysłać zespołowi nowy adres?",
+    "missingMigration": "Nie udało się zapisać. Uruchom w Supabase plik supabase/team_training.sql.",
+    "shareTitle": "Podgląd dla zespołu — ChefVision",
+    "shareText": "Menu i notatki szkoleniowe dla zespołu"
   }
 }

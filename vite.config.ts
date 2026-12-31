@@ -40,7 +40,8 @@ export default defineConfig(({ mode }) => {
                 url === '/success/' ||
                 url.startsWith('/menu') ||
                 url.startsWith('/verify') ||
-                url.startsWith('/promo')
+                url.startsWith('/promo') ||
+                url.startsWith('/zespol')
               ) {
                 req.url = '/index.html';
               }

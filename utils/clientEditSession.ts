@@ -16,6 +16,7 @@ export type ClientEditTab =
   | 'orders'
   | 'demos'
   | 'settings-qr'
+  | 'settings-team'
   | 'settings-branding'
   | 'settings-google'
   | 'settings-feedback'
@@ -37,6 +38,7 @@ const CLIENT_EDIT_TABS: readonly ClientEditTab[] = [
   'orders',
   'demos',
   'settings-qr',
+  'settings-team',
   'settings-branding',
   'settings-google',
   'settings-feedback',

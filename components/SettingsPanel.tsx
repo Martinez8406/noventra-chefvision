@@ -9,9 +9,11 @@ import { WaiterCallSettings } from './WaiterCallSettings';
 import { SubscriptionSettings } from './SubscriptionSettings';
 import { PromoCodesPanel } from './PromoCodesPanel';
 import { HelpGuide } from './HelpGuide';
+import { TeamPreviewSettings } from './TeamPreviewSettings';
 
 export type SettingsSection =
   | 'qr'
+  | 'team'
   | 'branding'
   | 'google'
   | 'feedback'
@@ -87,6 +89,10 @@ export const SettingsPanel: React.FC<Props> = ({
           <QRGenerator userId={userId} />
           {waiterCallAllowed ? <WaiterCallSettings userId={userId} /> : waiterUpsell}
         </>
+      )}
+
+      {section === 'team' && (
+        <TeamPreviewSettings userId={brandingUserId ?? userId} />
       )}
 
       {section === 'branding' && (brandingUserId ?? userId) && (
