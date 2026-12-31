@@ -156,6 +156,11 @@
       "id": "stats",
       "q": "Gdzie zobaczę, czy goście otwierają menu?",
       "a": "Wejdź w Statystyki. Tam są otwarcia menu z dzisiaj, z miesiąca i z ostatnich 30 dni. Ranking, które dania goście otwierają najczęściej, jest w planie Premium."
+    },
+    {
+      "id": "team-preview",
+      "q": "Jak dać kelnerom i kuchni notatki do dań?",
+      "a": "W Edycja menu otwórz danie. Pole Technika wykonania i Notatki szkoleniowe są dla zespołu — gość ich nie zobaczy. Potem wejdź w Ustawienia, Podgląd dla zespołu, włącz link i wyślij go zespołowi. Zespół zobaczy wszystkie dania, także te jeszcze niewłączone w menu gościa. Wystarczy sam link — bez logowania. Gdy ktoś odejdzie, kliknij Wygeneruj nowy link."
     }
   ]
 }

@@ -156,6 +156,11 @@
       "id": "stats",
       "q": "Where do I see whether guests open the menu?",
       "a": "Open Statistics. You get menu opens for today, this month, and the last 30 days. The ranking of which dishes guests open most is on the Premium plan."
+    },
+    {
+      "id": "team-preview",
+      "q": "How do I give waiters and the kitchen notes for each dish?",
+      "a": "Open the dish in Edit menu. Preparation notes and Staff training notes are for the team — guests never see them. Then open Settings, Team preview, turn the link on, and send it to the team. Staff see every dish, including ones not yet on the guest menu. The link is enough — no login. If someone leaves, tap Generate a new link."
     }
   ]
 }

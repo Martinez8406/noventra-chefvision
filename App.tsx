@@ -19,6 +19,7 @@ import { AdminPremiumClientsPanel } from './components/AdminPremiumClientsPanel'
 import { DemoVenuesPanel, type DemoVenueSummary } from './components/DemoVenuesPanel';
 import { WaiterCallSettings } from './components/WaiterCallSettings';
 import { DishDetailPanel } from './components/DishDetailPanel';
+import { TeamPreviewPage } from './components/TeamPreviewPage';
 import { Auth } from './components/Auth';
 import { SuccessPage } from './components/SuccessPage';
 import { FreePlanUpgradeCard } from './components/FreePlanUpgradeCard';
@@ -34,10 +35,12 @@ import { formatTokenStatusI18n, formatPremiumTokenShort } from './utils/formatTo
 import { normalizeMenuPrice, resolveRecommendationCurrency } from './utils/recommendationCurrency';
 import { supabase, db, authService, uploadDishImage, menuServiceDb } from './services/supabaseService';
 import { hotelHubDb } from './services/hotelHubService';
-import { requestMenuTranslations } from './services/aiService';
+import { requestMenuTranslations, requestStaffNoteTranslations } from './services/aiService';
 import { shouldRequestMenuTranslation } from './utils/menuTranslations';
 import { notifyNewUserRegistration } from './utils/notifyNewUserRegistration';
 import { parsePublicMenuRoute } from './utils/publicMenuRoute';
+import { parseTeamPreviewRoute } from './utils/teamPreviewRoute';
+import { teamTrainingDb } from './services/teamTrainingService';
 import { POST_AUTH_CENNIK, POST_AUTH_TARGET_KEY } from './utils/postAuthRedirect';
 import { parseVerifyRoute } from './utils/verifyRoute';
 import { parsePromoConfirmRoute } from './utils/promoConfirmRoute';
@@ -83,6 +86,7 @@ type AppTab = ClientEditTab;
 const SETTINGS_SUB_NAV: { id: AppTab; labelKey: string }[] = [
   { id: 'settings-help', labelKey: 'settingsHelp' },
   { id: 'settings-qr', labelKey: 'settingsQr' },
+  { id: 'settings-team', labelKey: 'settingsTeam' },
   { id: 'settings-waiter', labelKey: 'settingsWaiter' },
   { id: 'settings-promo', labelKey: 'settingsPromo' },
   { id: 'settings-branding', labelKey: 'settingsBranding' },
@@ -110,6 +114,7 @@ const NAV_ITEM_DEFS: {
 
 function settingsSectionFromTab(tab: AppTab): SettingsSection | null {
   if (tab === 'settings-qr') return 'qr';
+  if (tab === 'settings-team') return 'team';
   if (tab === 'settings-branding') return 'branding';
   if (tab === 'settings-google') return 'google';
   if (tab === 'settings-feedback') return 'feedback';
@@ -241,8 +246,9 @@ const App: React.FC = () => {
     const isVerifyRoute = parseVerifyRoute(pathname, hash, search).isVerify;
     const isPromoConfirmRoute = parsePromoConfirmRoute(pathname, hash, search).isConfirm;
     const isPromoUnsubRoute = parsePromoUnsubscribeRoute(pathname, hash, search).isUnsubscribe;
+    const isTeamPreviewRoute = parseTeamPreviewRoute(pathname, hash).isTeamPreview;
 
-    if (!session && !isPublicMenuRoute && !isVerifyRoute && !isPromoConfirmRoute && !isPromoUnsubRoute) return;
+    if (!session && !isPublicMenuRoute && !isVerifyRoute && !isPromoConfirmRoute && !isPromoUnsubRoute && !isTeamPreviewRoute) return;
 
     // Nie przeładowuj listy dań przy wejściu w szczegóły / hub — tylko przy zmianie restauracji
     if (menuUserId && menuUserId === loadedPublicMenuUserRef.current) {
@@ -302,7 +308,8 @@ const App: React.FC = () => {
     const verifyRouteEarly = parseVerifyRoute(pathname, hash, search);
     const promoConfirmEarly = parsePromoConfirmRoute(pathname, hash, search);
     const promoUnsubEarly = parsePromoUnsubscribeRoute(pathname, hash, search);
-    if (verifyRouteEarly.isVerify || promoConfirmEarly.isConfirm || promoUnsubEarly.isUnsubscribe) {
+    const teamPreviewEarly = parseTeamPreviewRoute(pathname, hash);
+    if (verifyRouteEarly.isVerify || promoConfirmEarly.isConfirm || promoUnsubEarly.isUnsubscribe || teamPreviewEarly.isTeamPreview) {
       setIsSyncing(false);
       setPublicMenuLoading(false);
       return;
@@ -391,6 +398,7 @@ const App: React.FC = () => {
           const data = await db.getDishes(menuRestaurantId);
           if (menuLoadOwnerRef.current !== menuRestaurantId) return;
           setDishes(data);
+          void backfillStaffNoteTranslations(menuRestaurantId, data);
           try {
             setSavedBackdrops(await db.getBackdrops(ownRestaurantId));
           } catch (e) {
@@ -511,6 +519,7 @@ const App: React.FC = () => {
   const isVerifyRoute = verifyRoute.isVerify;
   const promoConfirmRoute = parsePromoConfirmRoute(pathname, hash, search);
   const promoUnsubRoute = parsePromoUnsubscribeRoute(pathname, hash, search);
+  const teamPreviewRoute = parseTeamPreviewRoute(pathname, hash);
 
   const refreshCurrentProfile = async () => {
     const profile = await authService.getCurrentProfile();
@@ -682,7 +691,31 @@ const App: React.FC = () => {
     }
   };
 
-  const handleUpdateDish = async (updatedDish: Dish) => {
+  const backfillStaffNoteTranslations = async (userId: string, dishes: Dish[]) => {
+    if (!supabase || !userId || userId === 'local-chef') return;
+    const rows = await teamTrainingDb.listStaffNoteState(userId);
+    const byId = new Map(rows.map((row) => [row.dishId, row]));
+    const pending = dishes
+      .filter((dish) => {
+        const technique = (dish.technique || '').trim();
+        const notes = (byId.get(dish.id)?.notes || '').trim();
+        if (!technique && !notes) return false;
+        const translations = byId.get(dish.id)?.translations;
+        const uk = translations?.uk;
+        const en = translations?.en;
+        if (technique && (!uk?.technique?.trim() || !en?.technique?.trim())) return true;
+        if (notes && (!(uk?.training_notes || uk?.trainingNotes)?.trim() || !(en?.training_notes || en?.trainingNotes)?.trim())) {
+          return true;
+        }
+        return false;
+      })
+      .slice(0, 25);
+    for (const dish of pending) {
+      await requestStaffNoteTranslations(dish.id);
+    }
+  };
+
+  const handleUpdateDish = async (updatedDish: Dish, trainingNotes = '') => {
     setIsSyncing(true);
     try {
       const saved = await db.saveDish({
@@ -690,8 +723,14 @@ const App: React.FC = () => {
         restaurantId: workingUserId || updatedDish.restaurantId,
       });
       if (saved) {
+        if (workingUserId) {
+          await teamTrainingDb.saveNote(saved.id, workingUserId, trainingNotes);
+        }
         setDishes((prev) => prev.map((d) => (d.id === saved.id ? saved : d)));
         setSelectedDishId(null);
+        if (supabase && (saved.technique?.trim() || trainingNotes.trim())) {
+          void requestStaffNoteTranslations(saved.id);
+        }
         if (
           supabase &&
           shouldRequestMenuTranslation(
@@ -878,6 +917,10 @@ const App: React.FC = () => {
 
   if (isVerifyRoute) {
     return <VerifyApp restaurantIdFromRoute={verifyRoute.restaurantId} />;
+  }
+
+  if (teamPreviewRoute.isTeamPreview) {
+    return <TeamPreviewPage token={teamPreviewRoute.token} />;
   }
 
   if (isPricingPage && session) {

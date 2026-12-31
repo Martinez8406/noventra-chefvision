@@ -6,6 +6,10 @@
       "title": "QR code",
       "description": "Generate and download a QR code linking to your digital menu."
     },
+    "team": {
+      "title": "Team preview",
+      "description": "One secret link for waiters and the kitchen. They see the menu and training notes. No login and no dashboard access."
+    },
     "branding": {
       "title": "Logo / cover image",
       "description": "Restaurant logo and cover photo shown at the top of Live Menu."
@@ -287,5 +291,26 @@
       "createFailed": "Could not create the code.",
       "cancelFailed": "Could not cancel the code."
     }
+  },
+  "team": {
+    "cardTitle": "Team link",
+    "cardIntro": "Send this address to waiters and the kitchen. They see every dish, including ones guests cannot see yet, plus preparation notes and training notes. They cannot change anything.",
+    "loginRequired": "Sign in to turn on the team preview.",
+    "loading": "Loading…",
+    "statusLabel": "Access",
+    "statusOn": "The link is on",
+    "statusOff": "The link is off",
+    "turnOn": "Turn link on",
+    "turnOff": "Turn link off",
+    "linkHint": "This link is enough. Copy it or show it as a QR code.",
+    "copy": "Copy link",
+    "downloadQr": "Download QR",
+    "open": "Open preview",
+    "offHint": "Turn the link on so the team can open the preview. Guests never get this address.",
+    "regenerate": "Generate a new link",
+    "regenerateConfirm": "The old link will stop working. Send the team a new address?",
+    "missingMigration": "Could not save. Run supabase/team_training.sql in Supabase.",
+    "shareTitle": "Team preview — ChefVision",
+    "shareText": "Menu and training notes for the team"
   }
 }

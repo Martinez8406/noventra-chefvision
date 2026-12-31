@@ -4,6 +4,7 @@ import { Dish, Allergen, DietaryTag, SpiceLevel } from '../types';
 import { ALLERGENS_LIST, DIETARY_TAG_OPTIONS, SPICE_LEVEL_OPTIONS } from '../constants';
 import { compressImageForUpload } from '../services/imageService';
 import { uploadDishImage } from '../services/supabaseService';
+import { clipTrainingNotes, teamTrainingDb, TRAINING_NOTES_MAX } from '../services/teamTrainingService';
 import { ImageFrameControls } from './ImageFrameControls';
 import {
   DEFAULT_DISH_POSITION,
@@ -33,7 +34,7 @@ import {
 interface Props {
   dish: Dish;
   onClose: () => void;
-  onSave: (updatedDish: Dish) => void;
+  onSave: (updatedDish: Dish, trainingNotes: string) => void;
   userId?: string;
 }
 
@@ -62,6 +63,7 @@ const withDishFrameDefaults = (dish: Dish): Dish => ({
 export const DishDetailPanel: React.FC<Props> = ({ dish, onClose, onSave, userId }) => {
   const { t } = useTranslation('kitchen');
   const [editedDish, setEditedDish] = useState<Dish>(() => withDishFrameDefaults(dish));
+  const [trainingNotes, setTrainingNotes] = useState('');
   const [newIngredient, setNewIngredient] = useState('');
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const customImageInputRef = useRef<HTMLInputElement>(null);
@@ -69,6 +71,18 @@ export const DishDetailPanel: React.FC<Props> = ({ dish, onClose, onSave, userId
   useEffect(() => {
     setEditedDish(withDishFrameDefaults(dish));
   }, [dish]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setTrainingNotes('');
+    if (!userId) return;
+    void teamTrainingDb.getNote(dish.id, userId).then((notes) => {
+      if (!cancelled) setTrainingNotes(notes);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [dish.id, userId]);
 
   const handleCustomImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -254,6 +268,20 @@ export const DishDetailPanel: React.FC<Props> = ({ dish, onClose, onSave, userId
         </div>
 
         <div className="space-y-4">
+          <label className="block text-[10px] font-black uppercase text-slate-400 tracking-widest ml-2 flex items-center gap-2">
+            <BookOpen size={12}/> {t('dishPanel.trainingNotes')}
+          </label>
+          <p className="text-xs text-slate-500 leading-relaxed ml-2">{t('dishPanel.trainingNotesHint')}</p>
+          <textarea
+            value={trainingNotes}
+            onChange={(e) => setTrainingNotes(clipTrainingNotes(e.target.value))}
+            placeholder={t('dishPanel.trainingNotesPlaceholder')}
+            maxLength={TRAINING_NOTES_MAX}
+            className="w-full px-6 py-4 bg-amber-50 border-2 border-amber-100 rounded-2xl outline-none focus:ring-4 focus:ring-amber-500/10 text-sm font-medium h-36 resize-none leading-relaxed"
+          />
+        </div>
+
+        <div className="space-y-4">
           <label className="block text-[10px] font-black uppercase text-slate-400 tracking-widest ml-2 flex items-center gap-2 text-red-500">
             <AlertTriangle size={12}/> {t('dishPanel.allergens')}
           </label>
@@ -354,7 +382,7 @@ export const DishDetailPanel: React.FC<Props> = ({ dish, onClose, onSave, userId
             ...editedDish,
             imageObjectPosition: normalizeDishPosition(editedDish.imageObjectPosition),
             imageScale: normalizeDishScale(editedDish.imageScale),
-          })}
+          }, trainingNotes)}
           className="w-full bg-amber-500 text-white py-5 rounded-2xl font-black text-lg shadow-xl shadow-amber-500/20 hover:bg-amber-600 transition-all flex items-center justify-center gap-3 active:scale-95"
         >
           <Save size={24} /> {t('dishPanel.save')}

@@ -67,6 +67,46 @@ export const PUBLIC_MENU_PROFILE_COLUMNS = [
   'demo_claimed_at',
 ].join(', ');
 
+/** Kolumny dania, które wolno oddać gościowi. Bez techniki wykonania i bez notatek szkoleniowych. */
+export const PUBLIC_DISH_COLUMNS = [
+  'id',
+  'name',
+  'description',
+  'allergens',
+  'ingredients',
+  'dietary_tags',
+  'spice_level',
+  'menu_price',
+  'menu_price_currency',
+  'category',
+  'translations',
+  'isOnline',
+  'visible_in_hotel_hub',
+  'imageUrl',
+  'createdAt',
+  'image_object_position',
+  'image_scale',
+  'social_link',
+  'video_url',
+].join(', ');
+
+const PUBLIC_DISH_COLUMNS_MINIMAL = [
+  'id',
+  'name',
+  'description',
+  'allergens',
+  'ingredients',
+  'menu_price',
+  'category',
+  'isOnline',
+  'imageUrl',
+  'createdAt',
+].join(', ');
+
+function stripPrivateDishFields(dish: Dish): Dish {
+  return { ...dish, technique: '' };
+}
+
 function menuProfilesViewMissing(message?: string): boolean {
   if (!message) return false;
   return /menu_profiles|schema cache|does not exist|could not find the table/i.test(message);
@@ -563,24 +603,29 @@ export const db = {
         orFilter += `,id.in.(${assignedIds.join(',')})`;
       }
 
-      const { data, error } = await supabase
-        .from('dishes')
-        .select('*')
-        .eq('userId', userId)
-        .or(orFilter)
-        .order('createdAt', { ascending: false });
+      const runPublic = (columns: string, filter: 'hub' | 'online') => {
+        let query = supabase.from('dishes').select(columns).eq('userId', userId);
+        if (filter === 'hub') query = query.or(orFilter);
+        else query = query.eq('isOnline', true);
+        return query.order('createdAt', { ascending: false });
+      };
+
+      let { data, error } = await runPublic(PUBLIC_DISH_COLUMNS, 'hub');
+      if (error && /visible_in_hotel_hub|dietary_tags|spice_level|menu_price_currency|image_object_position|image_scale|social_link|video_url|translations/i.test(error.message || '')) {
+        ({ data, error } = await runPublic(PUBLIC_DISH_COLUMNS_MINIMAL, error.message?.includes('visible_in_hotel_hub') ? 'online' : 'hub'));
+      }
       if (!error && data) {
-        return data.map(mapRow) as Dish[];
+        return (data.map(mapRow) as Dish[]).map(stripPrivateDishFields);
       }
       // Fallback gdy kolumna visible_in_hotel_hub jeszcze nie istnieje
       if (error?.message?.includes('visible_in_hotel_hub')) {
         const { data: fallback } = await supabase
           .from('dishes')
-          .select('*')
+          .select(PUBLIC_DISH_COLUMNS_MINIMAL)
           .eq('userId', userId)
           .eq('isOnline', true)
           .order('createdAt', { ascending: false });
-        if (fallback) return fallback.map(mapRow) as Dish[];
+        if (fallback) return (fallback.map(mapRow) as Dish[]).map(stripPrivateDishFields);
       }
     }
     const local = getLocalDishes().filter(
