@@ -164,6 +164,7 @@ as $$
 declare
   v_token text := lower(trim(coalesce(p_token, '')));
   v_user_id uuid;
+  v_profile_row jsonb;
   v_profile jsonb;
   v_dishes jsonb;
 begin
@@ -181,22 +182,25 @@ begin
     return null;
   end if;
 
-  select jsonb_build_object(
-    'restaurant_name', coalesce(nullif(trim(p.restaurant_name), ''), nullif(trim(p.name), ''), 'Restauracja'),
-    'logo_url', p.logo_url,
-    'cover_url', p.cover_url,
-    'primary_color', p.primary_color,
-    'secondary_color', p.secondary_color,
-    'font_family', p.font_family,
-    'menu_categories', p.menu_categories
-  )
-    into v_profile
+  -- to_jsonb: profiles nie ma kolumny name; brakująca kolumna nie może wywalić podglądu.
+  select to_jsonb(p)
+    into v_profile_row
   from public.profiles p
   where p.id = v_user_id;
 
-  if v_profile is null then
+  if v_profile_row is null then
     return null;
   end if;
+
+  v_profile := jsonb_build_object(
+    'restaurant_name', coalesce(nullif(trim(v_profile_row ->> 'restaurant_name'), ''), 'Restauracja'),
+    'logo_url', v_profile_row ->> 'logo_url',
+    'cover_url', v_profile_row ->> 'cover_url',
+    'primary_color', v_profile_row ->> 'primary_color',
+    'secondary_color', v_profile_row ->> 'secondary_color',
+    'font_family', v_profile_row ->> 'font_family',
+    'menu_categories', coalesce(v_profile_row -> 'menu_categories', '[]'::jsonb)
+  );
 
   -- to_jsonb: działa też gdy nowsza kolumna dania jeszcze nie istnieje.
   select coalesce(jsonb_agg(item order by item ->> 'category', item ->> 'name'), '[]'::jsonb)
@@ -227,10 +231,6 @@ begin
       on n.dish_id = d.id
      and n.user_id = v_user_id
     where coalesce(dish_row ->> 'userId', dish_row ->> 'user_id') = v_user_id::text
-      and (
-        coalesce((dish_row ->> 'isOnline')::boolean, (dish_row ->> 'is_online')::boolean, false) = true
-        or coalesce((dish_row ->> 'visible_in_hotel_hub')::boolean, false) = true
-      )
     order by dish_row ->> 'category' nulls last, dish_row ->> 'name'
     limit 400
   ) listed;
@@ -250,7 +250,7 @@ comment on table public.dish_training_notes is
 comment on table public.team_preview_access is
   'Tajny link Podgląd dla zespołu. Token nie jest publiczny — odczyt tylko przez get_team_preview.';
 comment on function public.get_team_preview(text) is
-  'Zwraca menu i notatki szkoleniowe tylko dla włączonego, aktualnego tokenu.';
+  'Zwraca wszystkie dania lokalu oraz notatki szkoleniowe tylko dla włączonego, aktualnego tokenu.';
 
 commit;
 

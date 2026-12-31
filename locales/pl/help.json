@@ -160,7 +160,7 @@
     {
       "id": "team-preview",
       "q": "Jak dać kelnerom i kuchni notatki do dań?",
-      "a": "W Edycja menu otwórz danie i wpisz Notatki szkoleniowe. Gość ich nie zobaczy. Potem wejdź w Ustawienia, Podgląd dla zespołu, włącz link i wyślij go zespołowi. Wystarczy sam link — bez logowania. Gdy ktoś odejdzie, kliknij Wygeneruj nowy link."
+      "a": "W Edycja menu otwórz danie. Pole Technika wykonania i Notatki szkoleniowe są dla zespołu — gość ich nie zobaczy. Potem wejdź w Ustawienia, Podgląd dla zespołu, włącz link i wyślij go zespołowi. Zespół zobaczy wszystkie dania, także te jeszcze niewłączone w menu gościa. Wystarczy sam link — bez logowania. Gdy ktoś odejdzie, kliknij Wygeneruj nowy link."
     }
   ]
 }

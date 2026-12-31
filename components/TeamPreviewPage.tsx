@@ -194,6 +194,11 @@ export const TeamPreviewPage: React.FC<Props> = ({ token }) => {
                               {dish.allergens.join(', ')}
                             </p>
                           ) : null}
+                          {!dish.isOnline && !dish.visibleInHotelHub ? (
+                            <p className="mt-2 text-[10px] font-black uppercase tracking-widest text-slate-400">
+                              Jeszcze nie w menu gościa
+                            </p>
+                          ) : null}
                         </div>
                       </button>
                       {open ? (
@@ -207,30 +212,41 @@ export const TeamPreviewPage: React.FC<Props> = ({ token }) => {
                               {dish.ingredients.join(', ')}
                             </p>
                           ) : null}
+                          {dish.technique.trim() ? (
+                            <div className="rounded-2xl bg-slate-900 text-amber-50 p-4">
+                              <p className="text-[10px] font-black uppercase tracking-widest text-amber-200 mb-2">
+                                Technika wykonania — notatki dla pracowników
+                              </p>
+                              <p className="text-sm whitespace-pre-wrap leading-relaxed">{dish.technique}</p>
+                            </div>
+                          ) : null}
                           {dish.trainingNotes.trim() ? (
-                            <div className="rounded-2xl bg-amber-50 border border-amber-100 p-3">
-                              <p className="text-[10px] font-black uppercase tracking-widest text-amber-700 flex items-center gap-1 mb-1">
+                            <div className="rounded-2xl bg-amber-50 border border-amber-100 p-4">
+                              <p className="text-[10px] font-black uppercase tracking-widest text-amber-700 flex items-center gap-1 mb-2">
                                 <BookOpen size={12} /> Notatka szkoleniowa
                               </p>
                               <p className="text-sm text-amber-950 whitespace-pre-wrap leading-relaxed">{dish.trainingNotes}</p>
                             </div>
-                          ) : (
-                            <p className="text-xs text-slate-400">Brak notatki szkoleniowej do tego dania.</p>
-                          )}
-                          {dish.technique.trim() ? (
-                            <div className="rounded-2xl bg-slate-900 text-amber-50 p-3">
-                              <p className="text-[10px] font-black uppercase tracking-widest text-amber-200/80 mb-1">
-                                Technika wykonania
-                              </p>
-                              <p className="text-xs whitespace-pre-wrap leading-relaxed font-mono">{dish.technique}</p>
-                            </div>
+                          ) : null}
+                          {!dish.technique.trim() && !dish.trainingNotes.trim() ? (
+                            <p className="text-xs text-slate-400">Brak notatek dla zespołu przy tym daniu.</p>
                           ) : null}
                         </div>
-                      ) : dish.trainingNotes.trim() ? (
-                        <div className="px-4 pb-3">
-                          <p className="text-[11px] text-amber-800 bg-amber-50 rounded-xl px-3 py-2 line-clamp-2">
-                            {dish.trainingNotes}
-                          </p>
+                      ) : dish.technique.trim() || dish.trainingNotes.trim() ? (
+                        <div className="px-4 pb-3 space-y-2">
+                          {dish.technique.trim() ? (
+                            <div className="rounded-xl bg-slate-900 text-amber-50 px-3 py-2">
+                              <p className="text-[10px] font-black uppercase tracking-widest text-amber-200 mb-1">
+                                Technika wykonania
+                              </p>
+                              <p className="text-xs whitespace-pre-wrap leading-relaxed line-clamp-3">{dish.technique}</p>
+                            </div>
+                          ) : null}
+                          {dish.trainingNotes.trim() ? (
+                            <p className="text-[11px] text-amber-800 bg-amber-50 rounded-xl px-3 py-2 line-clamp-2">
+                              {dish.trainingNotes}
+                            </p>
+                          ) : null}
                         </div>
                       ) : null}
                     </article>

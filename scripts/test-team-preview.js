@@ -65,6 +65,21 @@ assert.match(migration, /security definer/);
 assert.match(migration, /grant execute on function public\.get_team_preview\(text\) to anon, authenticated/);
 assert.doesNotMatch(migration, /grant select on table public\.dish_training_notes to anon/);
 assert.match(migration, /a\.enabled = true/);
+assert.match(migration, /to_jsonb\(p\)/);
+assert.match(migration, /v_profile_row ->> 'restaurant_name'/);
+assert.doesNotMatch(migration, /p\.name/);
+assert.doesNotMatch(migration, /p\.restaurant_name/);
+const previewFn = migration.slice(migration.indexOf('create or replace function public.get_team_preview'));
+assert.match(previewFn, /where coalesce\(dish_row ->> 'userId', dish_row ->> 'user_id'\) = v_user_id::text/);
+assert.doesNotMatch(
+  previewFn,
+  /where coalesce\(dish_row ->> 'userId'[\s\S]*isOnline[\s\S]*visible_in_hotel_hub/,
+);
+
+const previewPage = fs.readFileSync(path.join(root, 'components', 'TeamPreviewPage.tsx'), 'utf8');
+assert.match(previewPage, /Technika wykonania/);
+assert.match(previewPage, /dish\.technique/);
+assert.match(previewPage, /Notatka szkoleniowa/);
 
 const robots = fs.readFileSync(path.join(root, 'public', 'robots.txt'), 'utf8');
 assert.match(robots, /Disallow: \/zespol/);

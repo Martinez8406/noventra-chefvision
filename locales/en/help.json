@@ -160,7 +160,7 @@
     {
       "id": "team-preview",
       "q": "How do I give waiters and the kitchen notes for each dish?",
-      "a": "Open the dish in Edit menu and fill in Staff training notes. Guests never see them. Then open Settings, Team preview, turn the link on, and send it to the team. The link is enough — no login. If someone leaves, tap Generate a new link."
+      "a": "Open the dish in Edit menu. Preparation notes and Staff training notes are for the team — guests never see them. Then open Settings, Team preview, turn the link on, and send it to the team. Staff see every dish, including ones not yet on the guest menu. The link is enough — no login. If someone leaves, tap Generate a new link."
     }
   ]
 }
