@@ -3,10 +3,20 @@ import { AlertTriangle, BookOpen, Loader2, Search, Users } from 'lucide-react';
 import { teamTrainingDb, type TeamPreviewDish, type TeamPreviewPayload } from '../services/teamTrainingService';
 import { dishImageStyle } from '../utils/dishFrame';
 import { formatRecommendationPrice, resolveRecommendationCurrency } from '../utils/recommendationCurrency';
+import {
+  pickStaffNoteText,
+  readTeamPreviewLocale,
+  teamPreviewCopy,
+  writeTeamPreviewLocale,
+  type TeamPreviewLocale,
+} from '../utils/teamPreviewI18n';
 
 interface Props {
   token: string | null;
 }
+
+const LOCALES: TeamPreviewLocale[] = ['pl', 'uk', 'en'];
+const LOCALE_LABEL: Record<TeamPreviewLocale, string> = { pl: 'PL', uk: 'UA', en: 'EN' };
 
 function groupDishes(dishes: TeamPreviewDish[], categoryOrder: string[]) {
   const groups = new Map<string, TeamPreviewDish[]>();
@@ -35,9 +45,11 @@ export const TeamPreviewPage: React.FC<Props> = ({ token }) => {
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
+  const [locale, setLocale] = useState<TeamPreviewLocale>(() => readTeamPreviewLocale());
+  const copy = teamPreviewCopy(locale);
 
   useEffect(() => {
-    document.title = 'Podgląd dla zespołu — ChefVision';
+    document.title = `${copy.eyebrow} — ChefVision`;
     let robots = document.querySelector('meta[name="robots"]');
     if (!robots) {
       robots = document.createElement('meta');
@@ -45,7 +57,7 @@ export const TeamPreviewPage: React.FC<Props> = ({ token }) => {
       document.head.appendChild(robots);
     }
     robots.setAttribute('content', 'noindex, nofollow');
-  }, []);
+  }, [copy.eyebrow]);
 
   useEffect(() => {
     let cancelled = false;
@@ -65,15 +77,24 @@ export const TeamPreviewPage: React.FC<Props> = ({ token }) => {
     };
   }, [token]);
 
+  const changeLocale = (next: TeamPreviewLocale) => {
+    setLocale(next);
+    writeTeamPreviewLocale(next);
+  };
+
   const filtered = useMemo(() => {
     const dishes = payload?.dishes ?? [];
     const q = query.trim().toLowerCase();
     if (!q) return dishes;
     return dishes.filter((dish) => {
+      const technique = pickStaffNoteText(locale, dish.technique, dish.staffTranslations, 'technique');
+      const notes = pickStaffNoteText(locale, dish.trainingNotes, dish.staffTranslations, 'training_notes');
       const hay = [
         dish.name,
         dish.description,
         dish.category ?? '',
+        notes,
+        technique,
         dish.trainingNotes,
         dish.technique,
         ...dish.allergens,
@@ -83,11 +104,28 @@ export const TeamPreviewPage: React.FC<Props> = ({ token }) => {
         .toLowerCase();
       return hay.includes(q);
     });
-  }, [payload, query]);
+  }, [payload, query, locale]);
 
   const sections = useMemo(
     () => groupDishes(filtered, payload?.menuCategories ?? []),
     [filtered, payload?.menuCategories],
+  );
+
+  const languageSwitch = (
+    <div className="flex items-center gap-1" role="group" aria-label={copy.langLabel}>
+      {LOCALES.map((code) => (
+        <button
+          key={code}
+          type="button"
+          onClick={() => changeLocale(code)}
+          className={`px-2.5 py-1.5 rounded-xl text-[11px] font-black tracking-widest ${
+            locale === code ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'
+          }`}
+        >
+          {LOCALE_LABEL[code]}
+        </button>
+      ))}
+    </div>
   );
 
   if (loading) {
@@ -101,14 +139,13 @@ export const TeamPreviewPage: React.FC<Props> = ({ token }) => {
   if (!token || !payload) {
     return (
       <div className="min-h-screen bg-slate-50 px-5 py-16">
+        <div className="max-w-md mx-auto mb-4 flex justify-end">{languageSwitch}</div>
         <div className="max-w-md mx-auto bg-white rounded-[28px] border border-slate-100 shadow-sm p-8 text-center space-y-3">
           <div className="mx-auto w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-500">
             <Users size={22} />
           </div>
-          <h1 className="text-xl font-black text-slate-900">Link nie działa</h1>
-          <p className="text-sm text-slate-500 leading-relaxed">
-            Ten podgląd dla zespołu jest wyłączony albo link został zmieniony. Poproś szefa kuchni o nowy adres.
-          </p>
+          <h1 className="text-xl font-black text-slate-900">{copy.invalidTitle}</h1>
+          <p className="text-sm text-slate-500 leading-relaxed">{copy.invalidBody}</p>
         </div>
       </div>
     );
@@ -127,21 +164,20 @@ export const TeamPreviewPage: React.FC<Props> = ({ token }) => {
               <Users size={18} />
             </div>
           )}
-          <div className="min-w-0">
-            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Podgląd dla zespołu</p>
+          <div className="min-w-0 flex-1">
+            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{copy.eyebrow}</p>
             <h1 className="text-lg font-black truncate">{payload.restaurantName}</h1>
           </div>
+          {languageSwitch}
         </div>
         <div className="max-w-3xl mx-auto px-4 pb-4">
-          <p className="text-xs text-slate-500 mb-3">
-            Widok tylko do odczytu dla kelnerów i kuchni. Goście tego nie widzą.
-          </p>
+          <p className="text-xs text-slate-500 mb-3">{copy.intro}</p>
           <label className="relative block">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Szukaj dania, alergenu albo notatki..."
+              placeholder={copy.search}
               className="w-full pl-10 pr-4 py-3 rounded-2xl border border-slate-200 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-slate-900/10"
             />
           </label>
@@ -150,7 +186,7 @@ export const TeamPreviewPage: React.FC<Props> = ({ token }) => {
 
       <main className="max-w-3xl mx-auto px-4 py-5 pb-16 space-y-8">
         {sections.length === 0 ? (
-          <p className="text-sm text-slate-500 text-center py-10">Brak dań do pokazania.</p>
+          <p className="text-sm text-slate-500 text-center py-10">{copy.empty}</p>
         ) : (
           sections.map((section) => (
             <section key={section.category} className="space-y-3">
@@ -163,6 +199,13 @@ export const TeamPreviewPage: React.FC<Props> = ({ token }) => {
                   const price = dish.menuPrice
                     ? formatRecommendationPrice(dish.menuPrice, resolveRecommendationCurrency(dish.menuPriceCurrency))
                     : '';
+                  const technique = pickStaffNoteText(locale, dish.technique, dish.staffTranslations, 'technique');
+                  const trainingNotes = pickStaffNoteText(
+                    locale,
+                    dish.trainingNotes,
+                    dish.staffTranslations,
+                    'training_notes',
+                  );
                   return (
                     <article key={dish.id} className="bg-white rounded-[24px] border border-slate-100 shadow-sm overflow-hidden">
                       <button
@@ -196,7 +239,7 @@ export const TeamPreviewPage: React.FC<Props> = ({ token }) => {
                           ) : null}
                           {!dish.isOnline && !dish.visibleInHotelHub ? (
                             <p className="mt-2 text-[10px] font-black uppercase tracking-widest text-slate-400">
-                              Jeszcze nie w menu gościa
+                              {copy.unpublished}
                             </p>
                           ) : null}
                         </div>
@@ -208,43 +251,43 @@ export const TeamPreviewPage: React.FC<Props> = ({ token }) => {
                           ) : null}
                           {dish.ingredients.length > 0 ? (
                             <p className="text-xs text-slate-500">
-                              <span className="font-black uppercase tracking-widest text-[10px] text-slate-400">Składniki: </span>
+                              <span className="font-black uppercase tracking-widest text-[10px] text-slate-400">{copy.ingredients} </span>
                               {dish.ingredients.join(', ')}
                             </p>
                           ) : null}
-                          {dish.technique.trim() ? (
+                          {technique.trim() ? (
                             <div className="rounded-2xl bg-slate-900 text-amber-50 p-4">
                               <p className="text-[10px] font-black uppercase tracking-widest text-amber-200 mb-2">
-                                Technika wykonania — notatki dla pracowników
+                                {copy.technique}
                               </p>
-                              <p className="text-sm whitespace-pre-wrap leading-relaxed">{dish.technique}</p>
+                              <p className="text-sm whitespace-pre-wrap leading-relaxed">{technique}</p>
                             </div>
                           ) : null}
-                          {dish.trainingNotes.trim() ? (
+                          {trainingNotes.trim() ? (
                             <div className="rounded-2xl bg-amber-50 border border-amber-100 p-4">
                               <p className="text-[10px] font-black uppercase tracking-widest text-amber-700 flex items-center gap-1 mb-2">
-                                <BookOpen size={12} /> Notatka szkoleniowa
+                                <BookOpen size={12} /> {copy.training}
                               </p>
-                              <p className="text-sm text-amber-950 whitespace-pre-wrap leading-relaxed">{dish.trainingNotes}</p>
+                              <p className="text-sm text-amber-950 whitespace-pre-wrap leading-relaxed">{trainingNotes}</p>
                             </div>
                           ) : null}
-                          {!dish.technique.trim() && !dish.trainingNotes.trim() ? (
-                            <p className="text-xs text-slate-400">Brak notatek dla zespołu przy tym daniu.</p>
+                          {!technique.trim() && !trainingNotes.trim() ? (
+                            <p className="text-xs text-slate-400">{copy.noNotes}</p>
                           ) : null}
                         </div>
-                      ) : dish.technique.trim() || dish.trainingNotes.trim() ? (
+                      ) : technique.trim() || trainingNotes.trim() ? (
                         <div className="px-4 pb-3 space-y-2">
-                          {dish.technique.trim() ? (
+                          {technique.trim() ? (
                             <div className="rounded-xl bg-slate-900 text-amber-50 px-3 py-2">
                               <p className="text-[10px] font-black uppercase tracking-widest text-amber-200 mb-1">
-                                Technika wykonania
+                                {copy.techniqueShort}
                               </p>
-                              <p className="text-xs whitespace-pre-wrap leading-relaxed line-clamp-3">{dish.technique}</p>
+                              <p className="text-xs whitespace-pre-wrap leading-relaxed line-clamp-3">{technique}</p>
                             </div>
                           ) : null}
-                          {dish.trainingNotes.trim() ? (
+                          {trainingNotes.trim() ? (
                             <p className="text-[11px] text-amber-800 bg-amber-50 rounded-xl px-3 py-2 line-clamp-2">
-                              {dish.trainingNotes}
+                              {trainingNotes}
                             </p>
                           ) : null}
                         </div>

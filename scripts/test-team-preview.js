@@ -51,7 +51,7 @@ const publicCols = supabaseService.slice(
   supabaseService.indexOf('export const PUBLIC_DISH_COLUMNS'),
   supabaseService.indexOf('const PUBLIC_DISH_COLUMNS_MINIMAL'),
 );
-assert.doesNotMatch(publicCols, /technique|training/);
+assert.doesNotMatch(publicCols, /technique|training|staff_translations/);
 
 const publicMenuJs = fs.readFileSync(path.join(root, 'api', 'public-menu.js'), 'utf8');
 assert.doesNotMatch(publicMenuJs, /training_notes|dish_training_notes|get_team_preview/);
@@ -77,9 +77,30 @@ assert.doesNotMatch(
 );
 
 const previewPage = fs.readFileSync(path.join(root, 'components', 'TeamPreviewPage.tsx'), 'utf8');
-assert.match(previewPage, /Technika wykonania/);
-assert.match(previewPage, /dish\.technique/);
-assert.match(previewPage, /Notatka szkoleniowa/);
+assert.match(previewPage, /pickStaffNoteText/);
+assert.match(previewPage, /PL/);
+assert.match(previewPage, /UA/);
+assert.match(previewPage, /EN/);
+assert.match(previewPage, /writeTeamPreviewLocale/);
+
+const translationsSql = fs.readFileSync(path.join(root, 'supabase', 'team_staff_note_translations.sql'), 'utf8');
+assert.match(translationsSql, /add column if not exists translations jsonb/);
+assert.match(translationsSql, /staff_translations/);
+assert.match(translationsSql, /revoke all on table public\.dish_training_notes from public, anon/);
+assert.doesNotMatch(translationsSql, /grant select on table public\.dish_training_notes to anon/);
+
+const translateApi = fs.readFileSync(path.join(root, 'api', 'translate.js'), 'utf8');
+assert.match(translateApi, /staff_notes/);
+assert.match(translateApi, /handleTranslateStaffNotes/);
+
+const staffNotesLib = fs.readFileSync(path.join(root, 'lib', 'translate', 'staffNotes.js'), 'utf8');
+assert.match(staffNotesLib, /from\('dish_training_notes'\)\.upsert/);
+assert.match(staffNotesLib, /from\('dishes'\)\s*\n\s*\.select\('id, userId, user_id, technique'\)/);
+assert.doesNotMatch(staffNotesLib, /from\('dishes'\)[\s\S]{0,80}\.update\(/);
+
+const i18n = fs.readFileSync(path.join(root, 'utils', 'teamPreviewI18n.ts'), 'utf8');
+assert.match(i18n, /pickStaffNoteText/);
+assert.match(i18n, /chefvision_team_preview_lang/);
 
 const robots = fs.readFileSync(path.join(root, 'public', 'robots.txt'), 'utf8');
 assert.match(robots, /Disallow: \/zespol/);

@@ -221,7 +221,8 @@ begin
       'image_object_position', coalesce(dish_row ->> 'image_object_position', dish_row ->> 'imageObjectPosition'),
       'image_scale', coalesce(dish_row -> 'image_scale', dish_row -> 'imageScale'),
       'technique', dish_row ->> 'technique',
-      'training_notes', coalesce(n.notes, ''),
+      'training_notes', coalesce(note_row ->> 'notes', ''),
+      'staff_translations', coalesce(note_row -> 'translations', '{}'::jsonb),
       'isOnline', coalesce((dish_row ->> 'isOnline')::boolean, (dish_row ->> 'is_online')::boolean, false),
       'visible_in_hotel_hub', coalesce((dish_row ->> 'visible_in_hotel_hub')::boolean, false)
     ) as item
@@ -230,6 +231,7 @@ begin
     left join public.dish_training_notes n
       on n.dish_id = d.id
      and n.user_id = v_user_id
+    left join lateral (select to_jsonb(n) as note_row) notes on true
     where coalesce(dish_row ->> 'userId', dish_row ->> 'user_id') = v_user_id::text
     order by dish_row ->> 'category' nulls last, dish_row ->> 'name'
     limit 400

@@ -35,7 +35,7 @@ import { formatTokenStatusI18n, formatPremiumTokenShort } from './utils/formatTo
 import { normalizeMenuPrice, resolveRecommendationCurrency } from './utils/recommendationCurrency';
 import { supabase, db, authService, uploadDishImage, menuServiceDb } from './services/supabaseService';
 import { hotelHubDb } from './services/hotelHubService';
-import { requestMenuTranslations } from './services/aiService';
+import { requestMenuTranslations, requestStaffNoteTranslations } from './services/aiService';
 import { shouldRequestMenuTranslation } from './utils/menuTranslations';
 import { notifyNewUserRegistration } from './utils/notifyNewUserRegistration';
 import { parsePublicMenuRoute } from './utils/publicMenuRoute';
@@ -398,6 +398,7 @@ const App: React.FC = () => {
           const data = await db.getDishes(menuRestaurantId);
           if (menuLoadOwnerRef.current !== menuRestaurantId) return;
           setDishes(data);
+          void backfillStaffNoteTranslations(menuRestaurantId, data);
           try {
             setSavedBackdrops(await db.getBackdrops(ownRestaurantId));
           } catch (e) {
@@ -690,6 +691,30 @@ const App: React.FC = () => {
     }
   };
 
+  const backfillStaffNoteTranslations = async (userId: string, dishes: Dish[]) => {
+    if (!supabase || !userId || userId === 'local-chef') return;
+    const rows = await teamTrainingDb.listStaffNoteState(userId);
+    const byId = new Map(rows.map((row) => [row.dishId, row]));
+    const pending = dishes
+      .filter((dish) => {
+        const technique = (dish.technique || '').trim();
+        const notes = (byId.get(dish.id)?.notes || '').trim();
+        if (!technique && !notes) return false;
+        const translations = byId.get(dish.id)?.translations;
+        const uk = translations?.uk;
+        const en = translations?.en;
+        if (technique && (!uk?.technique?.trim() || !en?.technique?.trim())) return true;
+        if (notes && (!(uk?.training_notes || uk?.trainingNotes)?.trim() || !(en?.training_notes || en?.trainingNotes)?.trim())) {
+          return true;
+        }
+        return false;
+      })
+      .slice(0, 25);
+    for (const dish of pending) {
+      await requestStaffNoteTranslations(dish.id);
+    }
+  };
+
   const handleUpdateDish = async (updatedDish: Dish, trainingNotes = '') => {
     setIsSyncing(true);
     try {
@@ -703,6 +728,9 @@ const App: React.FC = () => {
         }
         setDishes((prev) => prev.map((d) => (d.id === saved.id ? saved : d)));
         setSelectedDishId(null);
+        if (supabase && (saved.technique?.trim() || trainingNotes.trim())) {
+          void requestStaffNoteTranslations(saved.id);
+        }
         if (
           supabase &&
           shouldRequestMenuTranslation(

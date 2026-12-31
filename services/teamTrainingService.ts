@@ -1,5 +1,6 @@
 import { supabase } from './supabaseService';
 import { generateTeamPreviewToken, isTeamPreviewToken } from '../utils/teamPreviewRoute';
+import type { StaffNoteTranslations } from '../utils/teamPreviewI18n';
 
 export const TRAINING_NOTES_MAX = 4000;
 
@@ -28,6 +29,7 @@ export type TeamPreviewDish = {
   imageScale: number | null;
   technique: string;
   trainingNotes: string;
+  staffTranslations: StaffNoteTranslations;
   isOnline: boolean;
   visibleInHotelHub: boolean;
 };
@@ -142,14 +144,6 @@ export const teamTrainingDb = {
     const clipped = clipTrainingNotes(notes);
     if (!dishId || !userId) return false;
     if (supabase && userId !== 'local-chef') {
-      if (!clipped.trim()) {
-        const { error } = await supabase.from('dish_training_notes').delete().eq('dish_id', dishId);
-        if (error && !missingRelation(error.message)) {
-          console.error('[teamTrainingDb.saveNote:delete]', error.message);
-          return false;
-        }
-        return !error || missingRelation(error.message);
-      }
       const { error } = await supabase.from('dish_training_notes').upsert(
         {
           dish_id: dishId,
@@ -169,6 +163,40 @@ export const teamTrainingDb = {
     else all[dishId] = clipped;
     writeLocalNotes(all);
     return true;
+  },
+
+  async listStaffNoteState(userId: string): Promise<
+    Array<{ dishId: string; notes: string; translations: StaffNoteTranslations; sourceHash: string | null }>
+  > {
+    if (!userId || !supabase || userId === 'local-chef') return [];
+    const { data, error } = await supabase
+      .from('dish_training_notes')
+      .select('dish_id, notes, translations, source_hash')
+      .eq('user_id', userId);
+    if (error) {
+      if (!missingRelation(error.message) && !/translations|source_hash/i.test(error.message || '')) {
+        console.error('[teamTrainingDb.listStaffNoteState]', error.message);
+      }
+      const fallback = await supabase
+        .from('dish_training_notes')
+        .select('dish_id, notes')
+        .eq('user_id', userId);
+      return (fallback.data || []).map((row) => ({
+        dishId: String(row.dish_id),
+        notes: typeof row.notes === 'string' ? row.notes : '',
+        translations: {},
+        sourceHash: null,
+      }));
+    }
+    return (data || []).map((row) => ({
+      dishId: String(row.dish_id),
+      notes: typeof row.notes === 'string' ? row.notes : '',
+      translations:
+        row.translations && typeof row.translations === 'object'
+          ? (row.translations as StaffNoteTranslations)
+          : {},
+      sourceHash: typeof row.source_hash === 'string' ? row.source_hash : null,
+    }));
   },
 
   async getAccess(userId: string): Promise<TeamPreviewAccess | null> {
@@ -313,6 +341,12 @@ export const teamTrainingDb = {
               : typeof dish.trainingNotes === 'string'
                 ? dish.trainingNotes
                 : '',
+          staffTranslations:
+            dish.staff_translations && typeof dish.staff_translations === 'object'
+              ? (dish.staff_translations as StaffNoteTranslations)
+              : dish.staffTranslations && typeof dish.staffTranslations === 'object'
+                ? (dish.staffTranslations as StaffNoteTranslations)
+                : {},
           isOnline: dish.isOnline === true || dish.is_online === true,
           visibleInHotelHub: dish.visible_in_hotel_hub === true || dish.visibleInHotelHub === true,
         };

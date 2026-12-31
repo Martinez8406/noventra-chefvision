@@ -71,7 +71,7 @@ SQL files in `supabase/` are applied by hand in the Supabase SQL editor. There i
    cp .env.example .env.local
    ```
 
-3. In the Supabase SQL editor, run `supabase/profiles.sql` so a `profiles` row is created on signup. Other scripts in `supabase/` match features you turn on (Stripe columns, the public menu policy, demo venues, `team_training.sql` for staff notes and the team preview link, and so on). `supabase/reset_user_by_email.sql` is an account-reset helper: replace `user@example.com` before you run it.
+3. In the Supabase SQL editor, run `supabase/profiles.sql` so a `profiles` row is created on signup. Other scripts in `supabase/` match features you turn on (Stripe columns, the public menu policy, demo venues, `team_training.sql` for staff notes and the team preview link, `team_staff_note_translations.sql` for Ukrainian and English staff notes, and so on). `supabase/reset_user_by_email.sql` is an account-reset helper: replace `user@example.com` before you run it.
 
 4. Start the app.
 

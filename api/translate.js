@@ -2,8 +2,9 @@ import { handleTranslateCategory } from '../lib/translate/category.js';
 import { handleTranslateDish } from '../lib/translate/dish.js';
 import { handleTranslateRecommendation } from '../lib/translate/recommendation.js';
 import { handleTranslateServiceNote } from '../lib/translate/serviceNote.js';
+import { handleTranslateStaffNotes } from '../lib/translate/staffNotes.js';
 
-const VALID_TARGETS = new Set(['dish', 'category', 'recommendation', 'service_note']);
+const VALID_TARGETS = new Set(['dish', 'category', 'recommendation', 'service_note', 'staff_notes']);
 
 /**
  * Unified translation API — routes by `body.target`:
@@ -11,18 +12,22 @@ const VALID_TARGETS = new Set(['dish', 'category', 'recommendation', 'service_no
  * - category: public, requires text
  * - recommendation: public, requires type + items/customHeaderText
  * - service_note: public, requires text (Hotel Hub — PL -> EN)
+ * - staff_notes: requires JWT + dishId (prywatne notatki zespołu PL -> UK/EN)
  */
 export async function handleTranslate({ req, authorization, body = {} }) {
   const target = typeof body?.target === 'string' ? body.target.trim() : '';
   if (!VALID_TARGETS.has(target)) {
     return {
       status: 400,
-      body: { error: 'Wymagane pole target: dish | category | recommendation | service_note.' },
+      body: { error: 'Wymagane pole target: dish | category | recommendation | service_note | staff_notes.' },
     };
   }
 
   if (target === 'dish') {
     return handleTranslateDish({ authorization, body, req });
+  }
+  if (target === 'staff_notes') {
+    return handleTranslateStaffNotes({ authorization, body, req });
   }
   if (target === 'category') {
     return handleTranslateCategory({ req, body });

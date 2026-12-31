@@ -164,6 +164,26 @@ export async function enhanceDishImage(
  * Wywołuje serwerowe tłumaczenie opisu i alergenów (OpenAI); nazwa zostaje z bazy.
  * Nie rzuca przy błędzie HTTP — zwraca null (log w konsoli).
  */
+/** Tłumaczy prywatne notatki zespołu (technika + notatki szkoleniowe) na UK i EN. */
+export async function requestStaffNoteTranslations(dishId: string): Promise<boolean> {
+  try {
+    const response = await fetch('/api/translate', {
+      method: 'POST',
+      headers: await getAuthHeaders(),
+      body: JSON.stringify({ target: 'staff_notes', dishId }),
+    });
+    if (!response.ok) {
+      const raw = await response.text();
+      console.warn('[translate-staff-notes]', response.status, raw);
+      return false;
+    }
+    return true;
+  } catch (error) {
+    console.warn('[translate-staff-notes] Nie udało się połączyć z API tłumaczeń.', error);
+    return false;
+  }
+}
+
 export async function requestMenuTranslations(
   dishId: string
 ): Promise<{ translations: Record<'en' | 'he' | 'ar' | 'uk' | 'de' | 'es' | 'it' | 'ko' | 'ja' | 'fr' | 'cs' | 'nl' | 'zh', MenuTranslationEntry> } | null> {
